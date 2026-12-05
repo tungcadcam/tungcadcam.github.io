@@ -248,24 +248,19 @@
       document.getElementById('example-text').innerText = item.example;
       document.getElementById('counter').innerText = `Từ ${index + 1} / ${vocabList.length}`;
     }
-
-    // Lật thẻ
+// Lật thẻ
     function flipCard() {
       cardElement.classList.toggle('is-flipped');
     }
 
-    // Đọc phát âm tiếng Nhật (Tương thích tốt với Safari iOS)
-    function speakJapanese() {
-      // Hủy âm thanh đang đọc dở (nếu có)
+    // Hàm phát âm chung cho Safari iOS
+    function playJapaneseVoice(text) {
       window.speechSynthesis.cancel();
 
-      const item = vocabList[currentIndex];
-      // Đọc phần Hiragana để đảm bảo giọng đọc chuẩn xác nhất, hoặc đọc Kanji
-      const utterance = new SpeechSynthesisUtterance(item.hiragana);
+      const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ja-JP';
-      utterance.rate = 0.9; // Tốc độ đọc hơi chậm một chút cho dễ nghe
+      utterance.rate = 0.9;
 
-      // Tìm giọng tiếng Nhật trên thiết bị (Kyoko hoặc Otoya trên iOS)
       const voices = window.speechSynthesis.getVoices();
       const jpVoice = voices.find(voice => voice.lang === 'ja-JP' || voice.lang === 'ja_JP');
       if (jpVoice) {
@@ -275,14 +270,26 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    // Đọc từ vựng
+    function speakJapanese() {
+      const item = vocabList.at(currentIndex);
+      playJapaneseVoice(item.hiragana);
+    }
+
+    // Đọc câu ví dụ (tách lấy phần tiếng Nhật trước dấu xuống dòng)
+    function speakExample() {
+      const item = vocabList.at(currentIndex);
+      const jpExample = item.example.split('\n').at(0);
+      playJapaneseVoice(jpExample);
+    }
+
     // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
-      // Úp thẻ lại mặt trước trước khi đổi từ
       if (cardElement.classList.contains('is-flipped')) {
         cardElement.classList.remove('is-flipped');
-        setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
+        setTimeout(pickNewWord, 250);
       } else {
         pickNewWord();
       }
