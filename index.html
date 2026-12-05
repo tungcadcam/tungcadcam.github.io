@@ -23,9 +23,10 @@
       min-height: 100vh;
       padding: 20px;
       color: #1c1e21;
+      overscroll-behavior: none;
     }
     .header {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       text-align: center;
     }
     .header h1 {
@@ -38,21 +39,31 @@
       color: #7f8c8d;
       margin-top: 4px;
     }
+    .status-note {
+      font-size: 12px;
+      color: #2980b9;
+      min-height: 18px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
     /* Vùng chứa thẻ 3D */
     .scene {
       width: 100%;
       max-width: 340px;
       height: 360px;
       perspective: 1000px;
-      margin-bottom: 25px;
+      margin-bottom: 22px;
+      touch-action: none;
     }
     .card {
       width: 100%;
       height: 100%;
       position: relative;
-      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
       transform-style: preserve-3d;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .card.is-flipped {
       transform: rotateY(180deg);
@@ -85,10 +96,11 @@
       margin-bottom: 10px;
     }
     .hint {
-      font-size: 13px;
+      font-size: 12px;
       color: #95a5a6;
       position: absolute;
-      bottom: 20px;
+      bottom: 18px;
+      line-height: 1.4;
     }
     .hiragana {
       font-size: 28px;
@@ -146,7 +158,7 @@
     .btn-speak {
       background-color: #e8f4fd;
       color: #2980b9;
-      grid-column: span 2; /* Nút đọc chiếm trọn 1 hàng trên */
+      grid-column: span 2;
     }
     .btn-flip {
       background-color: #2c3e50;
@@ -162,15 +174,16 @@
 
   <div class="header">
     <h1>Học Kanji Mini</h1>
-    <div class="counter" id="counter">Từ 1 / 5</div>
+    <div class="counter" id="counter">Từ 1 / 6</div>
+    <div class="status-note" id="status-note"></div>
   </div>
 
   <div class="scene">
-    <div class="card" id="flashcard" onclick="flipCard()">
+    <div class="card" id="flashcard">
       <!-- Mặt trước -->
       <div class="card-face card-face-front">
         <div class="kanji" id="kanji-text">食べる</div>
-        <div class="hint">Chạm vào thẻ để lật</div>
+        <div class="hint">Chạm để lật • Vuốt ← từ sau • Vuốt → hoặc ↑ từ đã xem</div>
       </div>
       <!-- Mặt sau -->
       <div class="card-face card-face-back">
@@ -189,7 +202,7 @@
   </div>
 
   <script>
-    // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
+    // 1. DANH SÁCH TỪ VỰNG
     const vocabList = [
       {
         kanji: "食べる",
@@ -198,12 +211,19 @@
         meaning: "Ăn",
         example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"
       },
-       {
+      {
         kanji: "考え込む",
         hiragana: "かんがえこむ",
         hanviet: "KHẢO",
         meaning: "Suy nghĩ; cân nhắc; trầm tư",
         example: "腕を組んで考え込む。\n(Khoanh tay và chìm vào suy nghĩ..)"
+      },
+      {
+        kanji: "跪け",
+        hiragana: "ひざまずけ",
+        hanviet: "QUỴ",
+        meaning: "Quỳ xuống",
+        example: "今すぐそこに跪け！。\n(Quỳ xuống đó ngay lập tức!)"
       },
       {
         kanji: "飲む",
@@ -234,13 +254,6 @@
         example: "日本語を勉強します。\n(Tôi học tiếng Nhật.)"
       },
       {
-        kanji: "跪け",
-        hiragana: "ひざまずけ",
-        hanviet: "QUỴ",
-        meaning: "Quỳ xuống",
-        example: "今すぐそこに跪け！。\n(Quỳ xuống đó ngay lập tức!)"
-      },
-      {
         kanji: "時間",
         hiragana: "じかん",
         hanviet: "THỜI GIAN",
@@ -249,18 +262,46 @@
       }
     ];
 
-    let currentIndex = 0;
+    // Lịch sử các chỉ số từ đã xem
+    let historyStack = [0];
+    let historyPos = 0;
+
     const cardElement = document.getElementById('flashcard');
+    const statusNoteElement = document.getElementById('status-note');
+    let noteTimeout = null;
+
+    function showStatus(msg) {
+      statusNoteElement.innerText = msg;
+      clearTimeout(noteTimeout);
+      noteTimeout = setTimeout(() => {
+        statusNoteElement.innerText = '';
+      }, 1500);
+    }
 
     // Hiển thị dữ liệu lên thẻ
-    function renderCard(index) {
-      const item = vocabList[index];
+    function renderCard(vocabIndex) {
+      const item = vocabList[vocabIndex];
       document.getElementById('kanji-text').innerText = item.kanji;
       document.getElementById('hira-text').innerText = item.hiragana;
       document.getElementById('hanviet-text').innerText = item.hanviet;
       document.getElementById('meaning-text').innerText = item.meaning;
       document.getElementById('example-text').innerText = item.example;
-      document.getElementById('counter').innerText = `Từ ${index + 1} / ${vocabList.length}`;
+      document.getElementById('counter').innerText =
+        `Từ ${vocabIndex + 1} / ${vocabList.length} (Lịch sử ${historyPos + 1}/${historyStack.length})`;
+    }
+
+    // Đổi từ có hiệu ứng úp thẻ trước nếu thẻ đang lật
+    function switchToVocab(vocabIndex, statusMsg = '') {
+      if (cardElement.classList.contains('is-flipped')) {
+        cardElement.classList.remove('is-flipped');
+        setTimeout(() => {
+          renderCard(vocabIndex);
+          if (statusMsg) showStatus(statusMsg);
+        }, 220);
+      } else {
+        renderCard(vocabIndex);
+        if (statusMsg) showStatus(statusMsg);
+      }
     }
 
     // Lật thẻ
@@ -270,16 +311,14 @@
 
     // Đọc phát âm tiếng Nhật (Tương thích tốt với Safari iOS)
     function speakJapanese() {
-      // Hủy âm thanh đang đọc dở (nếu có)
       window.speechSynthesis.cancel();
 
-      const item = vocabList[currentIndex];
-      // Đọc phần Hiragana để đảm bảo giọng đọc chuẩn xác nhất, hoặc đọc Kanji
+      const currentVocabIndex = historyStack[historyPos];
+      const item = vocabList[currentVocabIndex];
       const utterance = new SpeechSynthesisUtterance(item.hiragana);
       utterance.lang = 'ja-JP';
-      utterance.rate = 0.9; // Tốc độ đọc hơi chậm một chút cho dễ nghe
+      utterance.rate = 0.9;
 
-      // Tìm giọng tiếng Nhật trên thiết bị (Kyoko hoặc Otoya trên iOS)
       const voices = window.speechSynthesis.getVoices();
       const jpVoice = voices.find(voice => voice.lang === 'ja-JP' || voice.lang === 'ja_JP');
       if (jpVoice) {
@@ -289,32 +328,93 @@
       window.speechSynthesis.speak(utterance);
     }
 
-    // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
-    function nextRandomCard() {
-      if (vocabList.length <= 1) return;
-
-      // Úp thẻ lại mặt trước trước khi đổi từ
-      if (cardElement.classList.contains('is-flipped')) {
-        cardElement.classList.remove('is-flipped');
-        setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
+    // Quay lại từ đã xem trước đó (vuốt phải hoặc vuốt lên)
+    function prevViewedCard() {
+      if (historyPos > 0) {
+        historyPos--;
+        switchToVocab(historyStack[historyPos], '← Đã lùi về từ đã xem');
       } else {
-        pickNewWord();
+        showStatus('Đang ở từ đầu tiên đã xem');
       }
     }
 
-    function pickNewWord() {
+    // Đi tới từ tiếp theo: ưu tiên từ đã xem phía sau nếu đang lùi, ngược lại chọn từ ngẫu nhiên mới
+    function nextRandomCard() {
+      if (vocabList.length <= 1) return;
+
+      if (historyPos < historyStack.length - 1) {
+        historyPos++;
+        switchToVocab(historyStack[historyPos], '→ Đã tiến tới từ tiếp theo');
+        return;
+      }
+
+      const currentVocabIndex = historyStack[historyPos];
       let newIndex;
       do {
         newIndex = Math.floor(Math.random() * vocabList.length);
-      } while (newIndex === currentIndex);
+      } while (newIndex === currentVocabIndex);
 
-      currentIndex = newIndex;
-      renderCard(currentIndex);
+      historyStack.push(newIndex);
+      historyPos = historyStack.length - 1;
+      switchToVocab(newIndex, '🔀 Từ mới');
     }
+
+    // Xử lý chạm và vuốt trên màn hình cảm ứng (iPhone)
+    let startX = 0;
+    let startY = 0;
+    let isSwiping = false;
+
+    cardElement.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      isSwiping = false;
+    }, { passive: true });
+
+    cardElement.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+        isSwiping = true;
+      }
+    }, { passive: true });
+
+    cardElement.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const endX = e.changedTouches[0].clientX;
+      const endY = e.changedTouches[0].clientY;
+      const dx = endX - startX;
+      const dy = endY - startY;
+
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      const threshold = 45; // Ngưỡng khoảng cách vuốt tối thiểu (px)
+
+      if (!isSwiping && absX < 12 && absY < 12) {
+        flipCard();
+        return;
+      }
+
+      // Vuốt ngang (trái / phải)
+      if (absX > absY && absX >= threshold) {
+        if (dx > 0) {
+          // Vuốt sang phải -> về từ đã xem trước đó
+          prevViewedCard();
+        } else {
+          // Vuốt sang trái -> sang từ tiếp theo
+          nextRandomCard();
+        }
+      }
+      // Vuốt dọc lên trên -> về từ đã xem trước đó
+      else if (absY > absX && dy <= -threshold) {
+        prevViewedCard();
+      }
+    }, { passive: true });
 
     // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
     window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
-    renderCard(currentIndex);
+    renderCard(historyStack[historyPos]);
   </script>
 </body>
 </html>
