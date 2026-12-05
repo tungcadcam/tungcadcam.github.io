@@ -45,17 +45,28 @@
       height: 360px;
       perspective: 1000px;
       margin-bottom: 25px;
+      touch-action: pan-y;
+      overflow: hidden;
+      border-radius: 24px;
     }
     .card {
       width: 100%;
       height: 100%;
       position: relative;
-      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.25s;
       transform-style: preserve-3d;
       cursor: pointer;
     }
     .card.is-flipped {
       transform: rotateY(180deg);
+    }
+    .card.slide-left {
+      transform: translateX(-110%) rotate(-5deg) !important;
+      opacity: 0;
+    }
+    .card.slide-right {
+      transform: translateX(110%) rotate(5deg) !important;
+      opacity: 0;
     }
     .card-face {
       position: absolute;
@@ -118,6 +129,7 @@
       border-radius: 12px;
       width: 100%;
       line-height: 1.4;
+      white-space: pre-line;
     }
     /* Khu vực nút bấm */
     .controls {
@@ -173,14 +185,15 @@
       <!-- Mặt trước -->
       <div class="card-face card-face-front">
         <div class="kanji" id="kanji-text">食べる</div>
-        <div class="hint">Chạm vào thẻ để lật</div>
+        <div class="hint">Chạm để lật • Vuốt ngang đổi từ</div>
       </div>
       <!-- Mặt sau -->
       <div class="card-face card-face-back">
         <div class="hiragana" id="hira-text">たべる</div>
         <div class="hanviet" id="hanviet-text">THỰC</div>
         <div class="meaning" id="meaning-text">Ăn</div>
-        <div class="example" id="example-text">毎日ご飯を食べます。<br>(Mỗi ngày tôi đều ăn cơm.)</div>
+        <div class="example" id="example-text">毎日ご飯を食べます。
+(Mỗi ngày tôi đều ăn cơm.)</div>
       </div>
     </div>
   </div>
@@ -240,6 +253,7 @@
     ];
 
     let currentIndex = 0;
+    let isAnimating = false;
     const cardElement = document.getElementById('flashcard');
 
     // Hiển thị dữ liệu lên thẻ
@@ -255,6 +269,7 @@
 
     // Lật thẻ
     function flipCard() {
+      if (isAnimating) return;
       cardElement.classList.toggle('is-flipped');
     }
 
@@ -288,33 +303,88 @@
       playJapaneseVoice(jpExample);
     }
 
+    // Hiệu ứng trượt ngang sang từ tiếp theo / trước đó
+    function slideToCard(direction) {
+      if (isAnimating || vocabList.length <= 1) return;
+      isAnimating = true;
+
+      cardElement.classList.add(direction === 'next' ? 'slide-left' : 'slide-right');
+
+      setTimeout(() => {
+        cardElement.classList.remove('is-flipped');
+        if (direction === 'next') {
+          currentIndex = (currentIndex + 1) % vocabList.length;
+        } else {
+          currentIndex = (currentIndex - 1 + vocabList.length) % vocabList.length;
+        }
+        renderCard(currentIndex);
+
+        cardElement.style.transition = 'none';
+        cardElement.classList.remove('slide-left', 'slide-right');
+        cardElement.style.transform = direction === 'next' ? 'translateX(110%)' : 'translateX(-110%)';
+        cardElement.style.opacity = '0';
+
+        void cardElement.offsetWidth;
+
+        cardElement.style.transition = '';
+        cardElement.style.transform = '';
+        cardElement.style.opacity = '1';
+
+        setTimeout(() => {
+          isAnimating = false;
+        }, 300);
+      }, 220);
+    }
+
+    // Nhận diện thao tác vuốt ngang trên iPhone
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    cardElement.addEventListener('touchstart', function(e) {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    cardElement.addEventListener('touchend', function(e) {
+      const diffX = e.changedTouches[0].screenX - touchStartX;
+      const diffY = e.changedTouches[0].screenY - touchStartY;
+
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+        if (diffX < 0) {
+          slideToCard('next'); // Vuốt trái -> Từ sau
+        } else {
+          slideToCard('prev'); // Vuốt phải -> Từ trước
+        }
+      }
+    }, { passive: true });
+
     // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
-      if (cardElement.classList.contains('is-flipped')) {
-        cardElement.classList.remove('is-flipped');
-        setTimeout(pickNewWord, 250);
-      } else {
-        pickNewWord();
-      }
-    }
-
-    function pickNewWord() {
-      let newIndex;
-      do {
-        newIndex = Math.floor(Math.random() * vocabList.length);
-      } while (newIndex === currentIndex);
-
-      currentIndex = newIndex;
-      renderCard(currentIndex);
-    }
-
-    // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
-    window.speechSynthesis.onvoiceschanged = () => {
-      window.speechSynthesis.getVoices();
-    };
-    renderCard(0);
+Use code with caution.
+if (cardElement.classList.contains('is-flipped')) {
+cardElement.classList.remove('is-flipped');
+setTimeout(pickNewWord, 250);
+} else {
+pickNewWord();
+}
+}
+function pickNewWord() {
+let newIndex;
+do {
+newIndex = Math.floor(Math.random() * vocabList.length);
+} while (newIndex === currentIndex);
+currentIndex = newIndex;
+renderCard(currentIndex);
+}
+// Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
+if ('speechSynthesis' in window) {
+window.speechSynthesis.onvoiceschanged = () => {
+window.speechSynthesis.getVoices();
+};
+}
+renderCard(0);
   </script>
 </body>
 </html>
