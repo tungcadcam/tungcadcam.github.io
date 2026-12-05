@@ -130,14 +130,14 @@
     button {
       border: none;
       border-radius: 16px;
-      padding: 16px;
-      font-size: 16px;
+      padding: 16px 10px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       transition: transform 0.1s, opacity 0.2s;
     }
     button:active {
@@ -146,7 +146,10 @@
     .btn-speak {
       background-color: #e8f4fd;
       color: #2980b9;
-      grid-column: span 2; /* Nút đọc chiếm trọn 1 hàng trên */
+    }
+    .btn-example {
+      background-color: #fef5e7;
+      color: #d35400;
     }
     .btn-flip {
       background-color: #2c3e50;
@@ -162,7 +165,7 @@
 
   <div class="header">
     <h1>Học Kanji Mini</h1>
-    <div class="counter" id="counter">Từ 1 / 5</div>
+    <div class="counter" id="counter">Từ 1 / 6</div>
   </div>
 
   <div class="scene">
@@ -183,7 +186,8 @@
   </div>
 
   <div class="controls">
-    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc phát âm</button>
+    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc từ</button>
+    <button class="btn-example" onclick="speakExample()">💬 Đọc ví dụ</button>
     <button class="btn-flip" onclick="flipCard()">🔄 Lật thẻ</button>
     <button class="btn-random" onclick="nextRandomCard()">🔀 Từ ngẫu nhiên</button>
   </div>
@@ -240,7 +244,7 @@
 
     // Hiển thị dữ liệu lên thẻ
     function renderCard(index) {
-      const item = vocabList[index];
+      const item = vocabList.at(index);
       document.getElementById('kanji-text').innerText = item.kanji;
       document.getElementById('hira-text').innerText = item.hiragana;
       document.getElementById('hanviet-text').innerText = item.hanviet;
@@ -248,7 +252,8 @@
       document.getElementById('example-text').innerText = item.example;
       document.getElementById('counter').innerText = `Từ ${index + 1} / ${vocabList.length}`;
     }
-// Lật thẻ
+
+    // Lật thẻ
     function flipCard() {
       cardElement.classList.toggle('is-flipped');
     }
@@ -306,8 +311,10 @@
     }
 
     // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
-    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
-    renderCard(currentIndex);
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.getVoices();
+    };
+    renderCard(0);
   </script>
 </body>
 </html>
