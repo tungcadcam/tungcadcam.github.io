@@ -275,10 +275,6 @@
 
     // Hàm phát âm chung cho Safari iOS
     function playJapaneseVoice(text) {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        return;
-      }
-
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
@@ -366,9 +362,10 @@
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
+     // Úp thẻ lại mặt trước trước khi đổi từ
       if (cardElement.classList.contains('is-flipped')) {
         cardElement.classList.remove('is-flipped');
-        setTimeout(pickNewWord, 250);
+        setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
       } else {
         pickNewWord();
       }
@@ -385,13 +382,9 @@
     }
 
     // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
-    }
-
-    renderCard(0);
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    renderCard(currentIndex);
   </script>
 </body>
 </html>
+
