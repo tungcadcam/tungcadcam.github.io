@@ -7,7 +7,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Flashcard Kanji</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #f2f4f8;
@@ -18,32 +23,40 @@
       min-height: 100vh;
       padding: 20px;
       color: #1c1e21;
-      overscroll-behavior: none;
     }
-    .header { margin-bottom: 16px; text-align: center; }
-    .header h1 { font-size: 22px; font-weight: 700; color: #2c3e50; }
-    .counter { font-size: 14px; color: #7f8c8d; margin-top: 4px; }
-    .status-note { font-size: 12px; color: #2980b9; min-height: 18px; margin-top: 4px; font-weight: 500; }
-
+    .header {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+    .counter {
+      font-size: 14px;
+      color: #7f8c8d;
+      margin-top: 4px;
+    }
+    /* Vùng chứa thẻ 3D */
     .scene {
       width: 100%;
       max-width: 340px;
       height: 360px;
       perspective: 1000px;
-      margin-bottom: 22px;
-      touch-action: none;
+      margin-bottom: 25px;
     }
     .card {
       width: 100%;
       height: 100%;
       position: relative;
-      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
       transform-style: preserve-3d;
       cursor: pointer;
-      user-select: none;
-      -webkit-user-select: none;
     }
-    .card.is-flipped { transform: rotateY(180deg); }
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
     .card-face {
       position: absolute;
       width: 100%;
@@ -65,271 +78,229 @@
       background: #ffffff;
       border: 2px solid #3498db;
     }
-    .kanji { font-size: 64px; font-weight: bold; color: #2c3e50; margin-bottom: 10px; line-height: 1.2; word-break: break-word; }
-    .hint { font-size: 12px; color: #95a5a6; position: absolute; bottom: 18px; line-height: 1.4; padding: 0 12px; }
-    .hiragana { font-size: 24px; color: #e74c3c; font-weight: 600; margin-bottom: 6px; }
-    .hanviet { font-size: 15px; font-weight: 700; color: #3498db; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px; min-height: 20px; }
-    .meaning { font-size: 19px; font-weight: 600; color: #2c3e50; margin-bottom: 14px; }
-    .example { font-size: 13.5px; color: #555; background: #f8f9fa; padding: 10px 14px; border-radius: 12px; width: 100%; line-height: 1.45; white-space: pre-line; }
-
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 340px; }
+    .kanji {
+      font-size: 84px;
+      font-weight: bold;
+      color: #2c3e50;
+      margin-bottom: 10px;
+    }
+    .hint {
+      font-size: 13px;
+      color: #95a5a6;
+      position: absolute;
+      bottom: 20px;
+    }
+    .hiragana {
+      font-size: 28px;
+      color: #e74c3c;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .hanviet {
+      font-size: 18px;
+      font-weight: 700;
+      color: #3498db;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .meaning {
+      font-size: 22px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 16px;
+    }
+    .example {
+      font-size: 15px;
+      color: #555;
+      background: #f8f9fa;
+      padding: 10px 14px;
+      border-radius: 12px;
+      width: 100%;
+      line-height: 1.4;
+    }
+    /* Khu vực nút bấm */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+    }
     button {
       border: none;
       border-radius: 16px;
-      padding: 15px 10px;
-      font-size: 14.5px;
+      padding: 16px;
+      font-size: 16px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       transition: transform 0.1s, opacity 0.2s;
     }
-    button:active { transform: scale(0.96); }
-    .btn-speak { background-color: #e8f4fd; color: #2980b9; }
-    .btn-speak-ex { background-color: #fef5e7; color: #d35400; }
-    .btn-flip { background-color: #2c3e50; color: #ffffff; }
-    .btn-random { background-color: #27ae60; color: #ffffff; }
+    button:active {
+      transform: scale(0.96);
+    }
+    .btn-speak {
+      background-color: #e8f4fd;
+      color: #2980b9;
+      grid-column: span 2; /* Nút đọc chiếm trọn 1 hàng trên */
+    }
+    .btn-flip {
+      background-color: #2c3e50;
+      color: #ffffff;
+    }
+    .btn-random {
+      background-color: #27ae60;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
 
   <div class="header">
     <h1>Học Kanji Mini</h1>
-    <div class="counter" id="counter">Từ 1 / 87</div>
-    <div class="status-note" id="status-note"></div>
+    <div class="counter" id="counter">Từ 1 / 5</div>
   </div>
 
-  <div class="scene" id="scene">
-    <div class="card" id="flashcard">
+  <div class="scene">
+    <div class="card" id="flashcard" onclick="flipCard()">
+      <!-- Mặt trước -->
       <div class="card-face card-face-front">
-        <div class="kanji" id="kanji-text">青春</div>
-        <div class="hint">Chạm để lật • Vuốt ← từ sau • Vuốt → hoặc ↑ từ đã xem</div>
+        <div class="kanji" id="kanji-text">食べる</div>
+        <div class="hint">Chạm vào thẻ để lật</div>
       </div>
+      <!-- Mặt sau -->
       <div class="card-face card-face-back">
-        <div class="hiragana" id="hira-text">せいしゅん</div>
-        <div class="hanviet" id="hanviet-text">THANH XUÂN</div>
-        <div class="meaning" id="meaning-text">Tuổi trẻ</div>
-        <div class="example" id="example-text">青春時代の思い出は一生忘れない。
-(Kỷ niệm thời tuổi trẻ cả đời tôi không quên.)</div>
+        <div class="hiragana" id="hira-text">たべる</div>
+        <div class="hanviet" id="hanviet-text">THỰC</div>
+        <div class="meaning" id="meaning-text">Ăn</div>
+        <div class="example" id="example-text">毎日ご飯を食べます。<br>(Mỗi ngày tôi đều ăn cơm.)</div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="btn-speak" id="btn-word">🔊 Đọc từ</button>
-    <button class="btn-speak-ex" id="btn-ex">💬 Đọc ví dụ</button>
-    <button class="btn-flip" id="btn-flip">🔄 Lật thẻ</button>
-    <button class="btn-random" id="btn-rand">🔀 Ngẫu nhiên</button>
+    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc phát âm</button>
+    <button class="btn-flip" onclick="flipCard()">🔄 Lật thẻ</button>
+    <button class="btn-random" onclick="nextRandomCard()">🔀 Từ ngẫu nhiên</button>
   </div>
 
   <script>
-    const rawVocabList = [
-      { kanji: "青春", hiragana: "せいしゅん", hanviet: "THANH XUÂN", meaning: "Tuổi trẻ", example: "青春時代の思い出は一生忘れない。\n(Kỷ niệm thời tuổi trẻ cả đời tôi không quên.)" },
-      { kanji: "晩年", hiragana: "ばんねん", hanviet: "VẪN NIÊN", meaning: "Cuối đời", example: "彼は晩年を静かな田舎で過ごした。\n(Ông ấy đã trải qua những năm cuối đời ở vùng quê yên tĩnh.)" },
-      { kanji: "葬式", hiragana: "そうしき", hanviet: "TÁNG THỨC", meaning: "Đám tang", example: "昨日、恩師の葬式に参列した。\n(Hôm qua tôi đã tham dự đám tang của thầy giáo cũ.)" },
-      { kanji: "世帯", hiragana: "せたい", hanviet: "THẾ ĐỚI", meaning: "Hộ gia đình", example: "最近は一人暮らしの世帯が増えている。\n(Gần đây các hộ gia đình sống một mình đang tăng lên.)" },
-      { kanji: "世間", hiragana: "せけん", hanviet: "THẾ GIAN", meaning: "Thế gian, xã hội, dư luận", example: "世間の目を気にしすぎる必要はない。\n(Không cần phải quá bận tâm đến ánh mắt của người đời.)" },
-      { kanji: "庶民", hiragana: "しょみん", hanviet: "THỨ DÂN", meaning: "Dân thường", example: "この店は庶民的な価格で美味しい料理が食べられる。\n(Quán này có thể ăn món ngon với giá cả bình dân.)" },
-      { kanji: "おんぶ", hiragana: "おんぶ", hanviet: "", meaning: "Cõng, địu", example: "眠くなった子供を背中におんぶして帰った。\n(Tôi cõng đứa trẻ buồn ngủ trên lưng đi về.)" },
-      { kanji: "片言", hiragana: "かたこと", hanviet: "PHIẾN NGÔN", meaning: "Nói bập bõm", example: "妹はまだ片言の日本語しか話せない。\n(Em gái tôi vẫn chỉ nói được tiếng Nhật bập bõm.)" },
-      { kanji: "夜更かし", hiragana: "よふかし", hanviet: "DẠ CANH", meaning: "Thức khuya", example: "試験前だからといって夜更かしはよくない。\n(Dù là trước kỳ thi nhưng thức khuya cũng không tốt.)" },
-      { kanji: "家出", hiragana: "いえで", hanviet: "GIA XUẤT", meaning: "Bỏ nhà đi", example: "親とけんかして家出したことがある。\n(Tôi từng cãi nhau với bố mẹ rồi bỏ nhà đi.)" },
-      { kanji: "戸締まり", hiragana: "とじまり", hanviet: "HỘ ĐẾ", meaning: "Khóa cửa nẻo", example: "寝る前に必ず玄関の戸締まりを確認する。\n(Trước khi ngủ nhất định phải kiểm tra khóa cửa chính.)" },
-      { kanji: "ずぶぬれ", hiragana: "ずぶぬれ", hanviet: "", meaning: "Ướt đẫm, ướt sũng", example: "突然の夕立に遭ってずぶぬれになった。\n(Gặp cơn mưa rào bất chợt nên tôi bị ướt sũng.)" },
-      { kanji: "顔つき", hiragana: "かおつき", hanviet: "NHAN", meaning: "Vẻ mặt, nét mặt", example: "社会人になって顔つきがすっかり大人になった。\n(Đi làm rồi nên nét mặt trông trưởng thành hẳn lên.)" },
-      { kanji: "身なり", hiragana: "みなり", hanviet: "THÂN", meaning: "Ăn mặc, diện mạo bên ngoài", example: "面接のときは清潔感のある身なりを心がける。\n(Khi phỏng vấn hãy chú ý ăn mặc gọn gàng, sạch sẽ.)" },
-      { kanji: "身の回り", hiragana: "みのまわり", hanviet: "THÂN HỒI", meaning: "Xung quanh bản thân, đồ dùng cá nhân", example: "自分の身の回りのことは自分でやりなさい。\n(Những việc cá nhân xung quanh mình thì hãy tự làm đi.)" },
-      { kanji: "身振り", hiragana: "みぶり", hanviet: "THÂN CHẤN", meaning: "Cử chỉ, điệu bộ", example: "言葉が通じないので身振りで気持ちを伝えた。\n(Vì bất đồng ngôn ngữ nên tôi truyền đạt bằng cử chỉ.)" },
-      { kanji: "良心", hiragana: "りょうしん", hanviet: "LƯƠNG TÂM", meaning: "Lương tâm", example: "良心に従って正しい行動をとるべきだ。\n(Nên hành động đúng đắn theo lương tâm của mình.)" },
-      { kanji: "素質", hiragana: "そしつ", hanviet: "TỐ CHẤT", meaning: "Tố chất, năng khiếu", example: "彼には優れた音楽家になる素質がある。\n(Cậu ấy có tố chất để trở thành một nhạc sĩ xuất sắc.)" },
-      { kanji: "好意", hiragana: "こうい", hanviet: "HẢO Ý", meaning: "Ý tốt, thiện chí", example: "先輩の好意に甘えて車で送ってもらった。\n(Nhận lòng tốt của tiền bối nên tôi được chở về bằng ô tô.)" },
-      { kanji: "ため息", hiragana: "ためいき", hanviet: "TỨC", meaning: "Thở dài", example: "結果を見て思わず大きなため息が出た。\n(Nhìn kết quả mà tôi bất giác thở dài thườn thượt.)" },
-      { kanji: "ど忘れ", hiragana: "どわすれ", hanviet: "VONG", meaning: "Chợt quên, đột nhiên quên", example: "よく知っているはずの漢字をど忘れしてしまった。\n(Tôi chợt quên mất chữ Kanji vốn biết rất rõ.)" },
-      { kanji: "用心", hiragana: "ようじん", hanviet: "DỤNG TÂM", meaning: "Cẩn trọng, đề phòng", example: "夜道は危ないので十分に用心してください。\n(Đường ban đêm nguy hiểm nên hãy hết sức cẩn trọng.)" },
-      { kanji: "予感", hiragana: "よかん", hanviet: "DỰ CẢM", meaning: "Dự cảm, linh tính", example: "何か良いことが起こりそうな予感がする。\n(Tôi có linh tính sắp có chuyện gì đó tốt đẹp xảy ra.)" },
-      { kanji: "視線", hiragana: "しせん", hanviet: "THỊ TUYẾN", meaning: "Ánh nhìn, tầm mắt", example: "周囲からの視線を感じて少し緊張した。\n(Cảm nhận được ánh nhìn từ xung quanh nên tôi hơi căng thẳng.)" },
-      { kanji: "迷信", hiragana: "めいしん", hanviet: "MÊ TÍN", meaning: "Mê tín", example: "そんな話はただの迷信にすぎない。\n(Chuyện đó chẳng qua chỉ là mê tín mà thôi.)" },
-      { kanji: "縁", hiragana: "えん", hanviet: "DUYÊN", meaning: "Duyên nợ, mối liên hệ", example: "不思議な縁で今の会社に入ることになった。\n(Nhờ một cơ duyên kỳ lạ mà tôi vào làm ở công ty hiện tại.)" },
-      { kanji: "使い捨て", hiragana: "つかいすて", hanviet: "SỬ XÁ", meaning: "Dùng một lần rồi bỏ", example: "環境のために使い捨てのプラスチックを減らそう。\n(Vì môi trường, hãy giảm bớt đồ nhựa dùng một lần.)" },
-      { kanji: "下取り", hiragana: "したどり", hanviet: "HẠ THỦ", meaning: "Thu cũ đổi mới", example: "古い車を下取りに出して新車を買った。\n(Tôi đem xe cũ đi đổi lấy xe mới.)" },
-      { kanji: "倹約", hiragana: "けんやく", hanviet: "KIẾM ƯỚC", meaning: "Tiết kiệm", example: "将来のために普段から倹約を心がけている。\n(Vì tương lai nên bình thường tôi luôn chú ý tiết kiệm.)" },
-Use code with caution.
-{ kanji: "出費", hiragana: "しゅっぴ", hanviet: "XUẤT PHÍ", meaning: "Chi phí, khoản chi", example: "今月は結婚式が重なって出費が多い。\n(Tháng này trùng nhiều đám cưới nên chi phí tốn kém.)" },
-{ kanji: "会計", hiragana: "かいけい", hanviet: "HỘI KẾ", meaning: "Kế toán, tính tiền", example: "食事が終わったのでレジで会計を済ませた。\n(Ăn xong rồi nên tôi thanh toán tiền ở quầy thu ngân.)" },
-{ kanji: "所得", hiragana: "しょとく", hanviet: "SỞ ĐẮC", meaning: "Thu nhập", example: "所得に応じて支払う税金の額が決まる。\n(Mức thuế phải đóng được quyết định tùy theo thu nhập.)" },
-{ kanji: "採用", hiragana: "さいよう", hanviet: "THẢI DỤNG", meaning: "Tuyển dụng, áp dụng", example: "今年の春は新卒社員を20名採用した。\n(Mùa xuân năm nay công ty đã tuyển dụng 20 nhân viên mới tốt nghiệp.)" },
-{ kanji: "雇用", hiragana: "こよう", hanviet: "CỐ DỤNG", meaning: "Thuê mướn, tuyển dụng", example: "若者の雇用を増やす対策が求められている。\n(Đang cần các biện pháp tăng cường việc làm cho giới trẻ.)" },
-{ kanji: "所属", hiragana: "しょぞく", hanviet: "SỞ THUỘC", meaning: "Trực thuộc, thành viên của", example: "私は現在、営業部に所属しています。\n(Hiện tại tôi đang trực thuộc phòng kinh doanh.)" },
-{ kanji: "待遇", hiragana: "たいぐう", hanviet: "ĐÃI NGỘ", meaning: "Đãi ngộ", example: "この会社は給与や休暇などの待遇がとても良い。\n(Công ty này có chế độ đãi ngộ về lương và ngày nghỉ rất tốt.)" },
-{ kanji: "派遣", hiragana: "はけん", hanviet: "PHÁI KHIỂN", meaning: "Phái cử", example: "彼は海外支店に2年間派遣されることになった。\n(Anh ấy được quyết định phái cử sang chi nhánh nước ngoài 2 năm.)" },
-{ kanji: "赴任", hiragana: "ふにん", hanviet: "PHÓ NHẬM", meaning: "Nhậm chức (ở nơi khác)", example: "来月から単身で大阪へ赴任します。\n(Từ tháng sau tôi sẽ một mình tới Osaka nhậm chức.)" },
-{ kanji: "地元", hiragana: "じもと", hanviet: "ĐỊA NGUYÊN", meaning: "Địa phương, quê nhà", example: "大学卒業後は地元に戻って就職したい。\n(Sau khi tốt nghiệp đại học tôi muốn về quê tìm việc.)" },
-{ kanji: "現役", hiragana: "げんえき", hanviet: "HIỆN DỊCH", meaning: "Đương chức, còn đang thi đấu/hoạt động", example: "あの選手は40歳を過ぎてもまだ現役で頑張っている。\n(Vận động viên đó qua 40 tuổi rồi vẫn còn thi đấu hết mình.)" },
-{ kanji: "指図", hiragana: "さしず", hanviet: "CHỈ ĐỒ", meaning: "Chỉ đạo, sai bảo", example: "いちいち他人に指図されたくない。\n(Tôi không muốn bị người khác chỉ trỏ sai bảo từng chút một.)" },
-{ kanji: "操縦", hiragana: "そうじゅう", hanviet: "THAO TÚNG", meaning: "Điều khiển, lái (máy bay/tàu)", example: "彼は小型飛行機を操縦する免許を持っている。\n(Anh ấy có bằng lái điều khiển máy bay cỡ nhỏ.)" },
-{ kanji: "主食", hiragana: "しゅしょく", hanviet: "CHỦ THỰC", meaning: "Lương thực chính, bữa chính", example: "日本人の主食は昔から米だ。\n(Lương thực chính của người Nhật từ xưa đến nay là gạo.)" },
-{ kanji: "食物", hiragana: "しょくもつ", hanviet: "THỰC VẬT", meaning: "Thức ăn, thực phẩm", example: "食物繊維を多く含む野菜を食べるようにしている。\n(Tôi cố gắng ăn các loại rau chứa nhiều chất xơ.)" },
-{ kanji: "穀物", hiragana: "こくもつ", hanviet: "CỐC VẬT", meaning: "Ngũ cốc", example: "米や麦などの穀物は大切なエネルギー源だ。\n(Ngũ cốc như gạo và lúa mì là nguồn năng lượng quan trọng.)" },
-{ kanji: "豊作", hiragana: "ほうさく", hanviet: "PHONG TÁC", meaning: "Mùa màng bội thu", example: "今年は天候に恵まれて米が豊作だった。\n(Năm nay thời tiết thuận lợi nên lúa được mùa bội thu.)" },
-{ kanji: "例年", hiragana: "れいねん", hanviet: "LỆ NIÊN", meaning: "Hàng năm, mọi năm", example: "今年の夏は例年に比べて気温が高い。\n(Mùa hè năm nay nhiệt độ cao hơn so với mọi năm.)" },
-{ kanji: "種", hiragana: "たね", hanviet: "CHỦNG", meaning: "Hạt giống, ngọn nguồn, mánh khóe", example: "春になったら庭に花の種をまくつもりだ。\n(Đến mùa xuân tôi định gieo hạt giống hoa trong vườn.)" },
-{ kanji: "とげ", hiragana: "とげ", hanviet: "", meaning: "Gai, dằm, sự gai góc", example: "バラの花には鋭いとげがあるので気をつけて。\n(Hoa hồng có gai nhọn nên hãy cẩn thận nhé.)" },
-{ kanji: "毒", hiragana: "どく", hanviet: "ĐỘC", meaning: "Chất độc, độc địa", example: "このキノコには強い毒が含まれている。\n(Loại nấm này có chứa độc tố mạnh.)" },
-{ kanji: "くじ", hiragana: "くじ", hanviet: "", meaning: "Rút thăm, xổ số", example: "商店街のくじで一等の旅行券が当たった。\n(Tôi trúng giải nhất vé du lịch khi rút thăm ở khu phố mua sắm.)" },
-{ kanji: "桁", hiragana: "けた", hanviet: "HÀNH", meaning: "Chữ số, hàng đơn vị số", example: "計算の桁を一つ間違えてしまった。\n(Tôi đã tính nhầm mất một chữ số.)" },
-{ kanji: "単位", hiragana: "たんい", hanviet: "ĐƠN VỊ", meaning: "Đơn vị, tín chỉ", example: "卒業に必要な単位をすべて取得した。\n(Tôi đã lấy đủ toàn bộ số tín chỉ cần thiết để tốt nghiệp.)" },
-{ kanji: "一括", hiragana: "いっかつ", hanviet: "NHẤT QUÁT", meaning: "Gộp chung, trả một lần", example: "パソコンの代金を現金で一括払いした。\n(Tôi đã thanh toán tiền máy tính một lần bằng tiền mặt.)" },
-{ kanji: "固まり", hiragana: "かたまり", hanviet: "CỐ", meaning: "Khối, cục, tảng", example: "氷の固まりが少しずつ溶けていく。\n(Khối băng đang tan chảy dần dần.)" },
-{ kanji: "丈", hiragana: "たけ", hanviet: "TRƯỢNG", meaning: "Chiều dài (quần áo), độ cao", example: "このズボンは私には少し丈が長い。\n(Chiếc quần này hơi dài so với tôi.)" },
-{ kanji: "欄", hiragana: "らん", hanviet: "LAN", meaning: "Cột, ô (trong biểu mẫu)", example: "申込書の備考欄に希望を記入してください。\n(Vui lòng điền nguyện vọng vào ô ghi chú của đơn đăng ký.)" },
-{ kanji: "隅", hiragana: "すみ", hanviet: "NGUNG", meaning: "Góc (phòng/bàn)", example: "部屋の隅に小さな本棚を置いた。\n(Tôi đặt một kệ sách nhỏ ở góc phòng.)" },
-{ kanji: "縁", hiragana: "ふち", hanviet: "DUYÊN", meaning: "Mép, viền, bờ", example: "コップの縁が少し欠けている。\n(Mép chiếc cốc bị mẻ một chút.)" },
-{ kanji: "ひび", hiragana: "ひび", hanviet: "", meaning: "Vết nứt, rạn nứt", example: "地震で壁に細かいひびが入った。\n(Do động đất nên trên tường xuất hiện các vết nứt nhỏ.)" },
-{ kanji: "分裂", hiragana: "ぶんれつ", hanviet: "PHÂN LIỆT", meaning: "Phân chia, chia rẽ", example: "意見の対立からグループが二つに分裂した。\n(Do bất đồng ý kiến nên nhóm bị chia rẽ thành hai.)" },
-{ kanji: "振動", hiragana: "しんどう", hanviet: "CHẤN ĐỘNG", meaning: "Chấn động, rung lắc", example: "大型トラックが通るたびに家が振動する。\n(Mỗi lần xe tải lớn chạy qua là nhà lại rung lên.)" },
-{ kanji: "沸騰", hiragana: "ふっとう", hanviet: "PHÍ ĐẰNG", meaning: "Sôi, sôi sục", example: "お湯が沸騰したら火を弱めてください。\n(Khi nước sôi thì hãy vặn nhỏ lửa lại.)" },
-{ kanji: "循環", hiragana: "じゅんかん", hanviet: "TUẦN HOÀN", meaning: "Tuần hoàn, luân chuyển", example: "軽い運動をすると血液の循環が良くなる。\n(Tập thể dục nhẹ sẽ giúp tuần hoàn máu tốt hơn.)" },
-{ kanji: "回収", hiragana: "かいしゅう", hanviet: "HỒI THU", meaning: "Thu hồi, thu gom", example: "毎週水曜日に古紙の回収が行われる。\n(Việc thu gom giấy cũ được thực hiện vào thứ Tư hàng tuần.)" },
-{ kanji: "獲得", hiragana: "かくとく", hanviet: "HOẠCH ĐẮC", meaning: "Giành được, thu được", example: "日本チームが見事に金メダルを獲得した。\n(Đội tuyển Nhật Bản đã xuất sắc giành được huy chương vàng.)" },
-{ kanji: "区間", hiragana: "くかん", hanviet: "KHU GIAN", meaning: "Đoạn đường, khu gian", example: "事故の影響で一部区間の運転を見合わせている。\n(Do ảnh hưởng của tai nạn nên một đoạn tuyến đang tạm ngừng chạy.)" },
-{ kanji: "施設", hiragana: "しせつ", hanviet: "THI THIẾT", meaning: "Cơ sở vật chất, trang thiết bị", example: "この町には高齢者向けの福祉施設が多い。\n(Thị trấn này có nhiều cơ sở phúc lợi dành cho người cao tuổi.)" },
-{ kanji: "運営", hiragana: "うんえい", hanviet: "VẬN DOANH", meaning: "Vận hành, quản lý tổ chức", example: "学生たちが中心となって学園祭を運営している。\n(Các sinh viên đóng vai trò nòng cốt trong việc vận hành lễ hội trường.)" },
-{ kanji: "面会", hiragana: "めんかい", hanviet: "DIỆN HỘI", meaning: "Gặp mặt, thăm nom", example: "病院の面会時間は午後2時から5時までだ。\n(Giờ thăm bệnh của bệnh viện là từ 2 giờ đến 5 giờ chiều.)" },
-{ kanji: "返却", hiragana: "へんきゃく", hanviet: "PHẢN KHƯỚC", meaning: "Trả lại, hoàn trả", example: "図書館で借りた本を期限内に返却する。\n(Trả lại sách đã mượn ở thư viện trong thời hạn quy định.)" },
-{ kanji: "投書", hiragana: "とうしょ", hanviet: "ĐẦU THƯ", meaning: "Thư bạn đọc, gửi thư góp ý", example: "新聞の読者欄に自分の意見を投書した。\n(Tôi đã gửi thư nêu ý kiến của mình lên mục bạn đọc của báo.)" },
-{ kanji: "検索", hiragana: "けんさく", hanviet: "KIỂM SÁCH", meaning: "Tìm kiếm, tra cứu", example: "分からない言葉はすぐにネットで検索する。\n(Từ nào không biết thì tra cứu ngay trên mạng.)" },
-{ kanji: "負傷", hiragana: "ふしょう", hanviet: "PHỤ THƯƠNG", meaning: "Bị thương", example: "試合中に足を負傷して途中退場した。\n(Bị thương ở chân trong lúc thi đấu nên phải rời sân giữa chừng.)" },
-{ kanji: "感染", hiragana: "かんせん", hanviet: "CẢM NHIỄM", meaning: "Lây nhiễm, nhiễm bệnh", example: "手洗いを徹底してウイルスへの感染を防ぐ。\n(Rửa tay kỹ lưỡng để phòng tránh lây nhiễm virus.)" },
-{ kanji: "作用", hiragana: "さよう", hanviet: "TÁC DỤNG", meaning: "Tác dụng, ảnh hưởng", example: "この薬には痛みを和らげる作用がある。\n(Loại thuốc này có tác dụng làm dịu cơn đau.)" },
-{ kanji: "依存", hiragana: "いそん", hanviet: "Ỷ TỒN", meaning: "Phụ thuộc, lệ thuộc", example: "スマートフォンに依存しすぎる生活を見直したい。\n(Tôi muốn xem lại lối sống quá lệ thuộc vào điện thoại thông minh.)" },
-{ kanji: "解消", hiragana: "かいしょう", hanviet: "GIẢI TIÊU", meaning: "Giải tỏa, xóa bỏ", example: "週末にジョギングをしてストレスを解消する。\n(Cuối tuần tôi chạy bộ để giải tỏa căng thẳng.)" },
-{ kanji: "促進", hiragana: "そくしん", hanviet: "XÚC TIẾN", meaning: "Xúc tiến, thúc đẩy", example: "地域経済の活性化を促進する政策を進める。\n(Thúc đẩy chính sách kích thích kinh tế địa phương.)" },
-{ kanji: "意向", hiragana: "いこう", hanviet: "Ý HƯỚNG", meaning: "Ý hướng, nguyện vọng", example: "関係者の意向を聞いてから最終決定を下す。\n(Lắng nghe nguyện vọng của các bên liên quan rồi mới đưa ra quyết định cuối cùng.)" },
-{ kanji: "意図", hiragana: "いと", hanviet: "Ý ĐỒ", meaning: "Ý đồ, mục đích", example: "質問の意図が分からず答えに詰まった。\n(Không hiểu ý đồ của câu hỏi nên tôi lúng túng không trả lời được.)" },
-{ kanji: "向上", hiragana: "こうじょう", hanviet: "HƯỚNG THƯỢNG", meaning: "Nâng cao, cải thiện", example: "毎日の練習で語学力の向上を目指す。\n(Hướng tới việc nâng cao năng lực ngoại ngữ qua luyện tập mỗi ngày.)" },
-{ kanji: "活気", hiragana: "かっき", hanviet: "HOẠT KHÍ", meaning: "Sôi nổi, nhộn nhịp, tràn đầy sức sống", example: "朝の魚市場はいつも活気にあふれている。\n(Chợ cá buổi sáng lúc nào cũng tràn ngập không khí nhộn nhịp.)" },
-{ kanji: "迫力", hiragana: "はくりょく", hanviet: "BÁCH LỰC", meaning: "Sức hút mãnh liệt, uy lực", example: "映画館の大画面で見ると迫力がまったく違う。\n(Xem trên màn hình lớn ở rạp chiếu phim thì độ hoành tráng khác hẳn.)" },
-{ kanji: "勝利", hiragana: "しょうり", hanviet: "THẮNG LỢI", meaning: "Chiến thắng", example: "チーム一丸となって戦った結果、勝利をつかんだ。\n(Kết quả của việc cả đội đồng lòng chiến đấu là giành được chiến thắng.)" },
-{ kanji: "適応", hiragana: "てきおう", hanviet: "THÍCH ỨNG", meaning: "Thích ứng, thích nghi", example: "新しい環境にもすぐに適応できるようになった。\n(Tôi đã có thể nhanh chóng thích nghi với cả môi trường mới.)" },
-{ kanji: "調和", hiragana: "ちょうわ", hanviet: "ĐIỀU HÒA", meaning: "Hài hòa, điều hòa", example: "自然と調和した美しい街並みが広がっている。\n(Cảnh quan đô thị xinh đẹp hài hòa với thiên nhiên đang trải rộng.)" }
-];
-let currentIndex = 0;
-const historyStack = Array.of(0);
-let historyPointer = 0;
-const cardEl = document.getElementById('flashcard');
-const sceneEl = document.getElementById('scene');
-const counterEl = document.getElementById('counter');
-const statusEl = document.getElementById('status-note');
-const kanjiEl = document.getElementById('kanji-text');
-const hiraEl = document.getElementById('hira-text');
-const hanvietEl = document.getElementById('hanviet-text');
-const meaningEl = document.getElementById('meaning-text');
-const exampleEl = document.getElementById('example-text');
-function renderCard(index, note = "") {
-const item = rawVocabList.at(index);
-cardEl.classList.remove('is-flipped');
-setTimeout(() => {
-kanjiEl.textContent = item.kanji;
-hiraEl.textContent = item.hiragana;
-hanvietEl.textContent = item.hanviet || "—";
-meaningEl.textContent = item.meaning;
-exampleEl.textContent = item.example;
-counterEl.textContent = Từ ${index + 1} / ${rawVocabList.length};
-statusEl.textContent = note;
-}, 120);
-}
-function flipCard() {
-cardEl.classList.toggle('is-flipped');
-}
-function nextCard() {
-if (historyPointer < historyStack.length - 1) {
-historyPointer++;
-currentIndex = historyStack.at(historyPointer);
-renderCard(currentIndex, "Tiến tới từ tiếp theo trong lịch sử");
-} else {
-currentIndex = (currentIndex + 1) % rawVocabList.length;
-historyStack.push(currentIndex);
-historyPointer = historyStack.length - 1;
-renderCard(currentIndex, "");
-}
-}
-function prevCard() {
-if (historyPointer > 0) {
-historyPointer--;
-currentIndex = historyStack.at(historyPointer);
-renderCard(currentIndex, "↩ Quay lại từ đã xem");
-} else {
-statusEl.textContent = "Đang ở từ đầu tiên rồi!";
-}
-}
-function nextRandomCard() {
-if (rawVocabList.length <= 1) return;
-let randIndex;
-do {
-randIndex = Math.floor(Math.random() * rawVocabList.length);
-} while (randIndex === currentIndex);
-currentIndex = randIndex;
-historyStack.length = historyPointer + 1;
-historyStack.push(currentIndex);
-historyPointer = historyStack.length - 1;
-renderCard(currentIndex, "🔀 Đã chọn ngẫu nhiên");
-}
-function playJapaneseText(text) {
-if (!('speechSynthesis' in window)) {
-statusEl.textContent = "Trình duyệt không hỗ trợ đọc giọng nói.";
-return;
-}
-window.speechSynthesis.cancel();
-const utterance = new SpeechSynthesisUtterance(text);
-utterance.lang = 'ja-JP';
-utterance.rate = 0.95;
-const voices = window.speechSynthesis.getVoices();
-const jpVoice = voices.find(v => v.lang.includes('ja'));
-if (jpVoice) utterance.voice = jpVoice;
-window.speechSynthesis.speak(utterance);
-}
-document.getElementById('btn-word').addEventListener('click', () => {
-const item = rawVocabList.at(currentIndex);
-playJapaneseText(item.hiragana || item.kanji);
-});
-document.getElementById('btn-ex').addEventListener('click', () => {
-const item = rawVocabList.at(currentIndex);
-const jpSentence = item.example.split('\n').at(0).trim();
-playJapaneseText(jpSentence);
-});
-document.getElementById('btn-flip').addEventListener('click', flipCard);
-document.getElementById('btn-rand').addEventListener('click', nextRandomCard);
-let startX = 0;
-let startY = 0;
-let isDragging = false;
-sceneEl.addEventListener('touchstart', (e) => {
-const touch = e.touches.item(0);
-startX = touch.clientX;
-startY = touch.clientY;
-isDragging = true;
-}, { passive: true });
-sceneEl.addEventListener('touchend', (e) => {
-if (!isDragging) return;
-isDragging = false;
-const touch = e.changedTouches.item(0);
-const diffX = touch.clientX - startX;
-const diffY = touch.clientY - startY;
-const absX = Math.abs(diffX);
-const absY = Math.abs(diffY);
-if (absX < 15 && absY < 15) {
-flipCard();
-return;
-}
-if (absX > absY) {
-if (diffX < -40) nextCard();
-else if (diffX > 40) prevCard();
-} else if (diffY < -40) {
-prevCard();
-}
-});
-sceneEl.addEventListener('click', () => {
-if (!('ontouchstart' in window)) flipCard();
-});
-renderCard(0);
+    // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
+    const vocabList = [
+      {
+        kanji: "食べる",
+        hiragana: "たべる",
+        hanviet: "THỰC",
+        meaning: "Ăn",
+        example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"
+      },
+      {
+        kanji: "飲む",
+        hiragana: "のむ",
+        hanviet: "ẨM",
+        meaning: "Uống",
+        example: "水を飲みます。\n(Tôi uống nước.)"
+      },
+      {
+        kanji: "行く",
+        hiragana: "いく",
+        hanviet: "HÀNH",
+        meaning: "Đi",
+        example: "学校に行きます。\n(Tôi đi đến trường.)"
+      },
+      {
+        kanji: "見る",
+        hiragana: "みる",
+        hanviet: "KIẾN",
+        meaning: "Xem, nhìn",
+        example: "テレビを見ます。\n(Tôi xem tivi.)"
+      },
+      {
+        kanji: "勉強",
+        hiragana: "べんきょう",
+        hanviet: "MIỄN CƯỜNG",
+        meaning: "Học tập",
+        example: "日本語を勉強します。\n(Tôi học tiếng Nhật.)"
+      },
+      {
+        kanji: "時間",
+        hiragana: "じかん",
+        hanviet: "THỜI GIAN",
+        meaning: "Thời gian, tiếng đồng hồ",
+        example: "時間がありません。\n(Tôi không có thời gian.)"
+      }
+    ];
+
+    let currentIndex = 0;
+    const cardElement = document.getElementById('flashcard');
+
+    // Hiển thị dữ liệu lên thẻ
+    function renderCard(index) {
+      const item = vocabList[index];
+      document.getElementById('kanji-text').innerText = item.kanji;
+      document.getElementById('hira-text').innerText = item.hiragana;
+      document.getElementById('hanviet-text').innerText = item.hanviet;
+      document.getElementById('meaning-text').innerText = item.meaning;
+      document.getElementById('example-text').innerText = item.example;
+      document.getElementById('counter').innerText = `Từ ${index + 1} / ${vocabList.length}`;
+    }
+
+    // Lật thẻ
+    function flipCard() {
+      cardElement.classList.toggle('is-flipped');
+    }
+
+    // Đọc phát âm tiếng Nhật (Tương thích tốt với Safari iOS)
+    function speakJapanese() {
+      // Hủy âm thanh đang đọc dở (nếu có)
+      window.speechSynthesis.cancel();
+
+      const item = vocabList[currentIndex];
+      // Đọc phần Hiragana để đảm bảo giọng đọc chuẩn xác nhất, hoặc đọc Kanji
+      const utterance = new SpeechSynthesisUtterance(item.hiragana);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 0.9; // Tốc độ đọc hơi chậm một chút cho dễ nghe
+
+      // Tìm giọng tiếng Nhật trên thiết bị (Kyoko hoặc Otoya trên iOS)
+      const voices = window.speechSynthesis.getVoices();
+      const jpVoice = voices.find(voice => voice.lang === 'ja-JP' || voice.lang === 'ja_JP');
+      if (jpVoice) {
+        utterance.voice = jpVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
+    function nextRandomCard() {
+      if (vocabList.length <= 1) return;
+
+      // Úp thẻ lại mặt trước trước khi đổi từ
+      if (cardElement.classList.contains('is-flipped')) {
+        cardElement.classList.remove('is-flipped');
+        setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
+      } else {
+        pickNewWord();
+      }
+    }
+
+    function pickNewWord() {
+      let newIndex;
+      do {
+        newIndex = Math.floor(Math.random() * vocabList.length);
+      } while (newIndex === currentIndex);
+
+      currentIndex = newIndex;
+      renderCard(currentIndex);
+    }
+
+    // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    renderCard(currentIndex);
+  </script>
+</body>
+</html>
