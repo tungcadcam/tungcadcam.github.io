@@ -275,6 +275,10 @@
 
     // Hàm phát âm chung cho Safari iOS
     function playJapaneseVoice(text) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        return;
+      }
+
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
@@ -362,29 +366,32 @@
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
-Use code with caution.
-if (cardElement.classList.contains('is-flipped')) {
-cardElement.classList.remove('is-flipped');
-setTimeout(pickNewWord, 250);
-} else {
-pickNewWord();
-}
-}
-function pickNewWord() {
-let newIndex;
-do {
-newIndex = Math.floor(Math.random() * vocabList.length);
-} while (newIndex === currentIndex);
-currentIndex = newIndex;
-renderCard(currentIndex);
-}
-// Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
-if ('speechSynthesis' in window) {
-window.speechSynthesis.onvoiceschanged = () => {
-window.speechSynthesis.getVoices();
-};
-}
-renderCard(0);
+      if (cardElement.classList.contains('is-flipped')) {
+        cardElement.classList.remove('is-flipped');
+        setTimeout(pickNewWord, 250);
+      } else {
+        pickNewWord();
+      }
+    }
+
+    function pickNewWord() {
+      let newIndex;
+      do {
+        newIndex = Math.floor(Math.random() * vocabList.length);
+      } while (newIndex === currentIndex);
+
+      currentIndex = newIndex;
+      renderCard(currentIndex);
+    }
+
+    // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    renderCard(0);
   </script>
 </body>
 </html>
