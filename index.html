@@ -25,7 +25,6 @@
     .counter { font-size: 14px; color: #7f8c8d; margin-top: 4px; }
     .status-note { font-size: 12px; color: #2980b9; min-height: 18px; margin-top: 4px; font-weight: 500; }
 
-    /* Vùng chứa thẻ 3D */
     .scene {
       width: 100%;
       max-width: 340px;
@@ -73,7 +72,6 @@
     .meaning { font-size: 19px; font-weight: 600; color: #2c3e50; margin-bottom: 14px; }
     .example { font-size: 13.5px; color: #555; background: #f8f9fa; padding: 10px 14px; border-radius: 12px; width: 100%; line-height: 1.45; white-space: pre-line; }
 
-    /* Khu vực nút bấm */
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 340px; }
     button {
       border: none;
@@ -105,12 +103,10 @@
 
   <div class="scene" id="scene">
     <div class="card" id="flashcard">
-      <!-- Mặt trước -->
       <div class="card-face card-face-front">
         <div class="kanji" id="kanji-text">青春</div>
         <div class="hint">Chạm để lật • Vuốt ← từ sau • Vuốt → hoặc ↑ từ đã xem</div>
       </div>
-      <!-- Mặt sau -->
       <div class="card-face card-face-back">
         <div class="hiragana" id="hira-text">せいしゅん</div>
         <div class="hanviet" id="hanviet-text">THANH XUÂN</div>
@@ -122,10 +118,10 @@
   </div>
 
   <div class="controls">
-    <button class="btn-speak" onclick="speakWord()">🔊 Đọc từ</button>
-    <button class="btn-speak-ex" onclick="speakExample()">💬 Đọc ví dụ</button>
-    <button class="btn-flip" onclick="flipCard()">🔄 Lật thẻ</button>
-    <button class="btn-random" onclick="nextRandomCard()">🔀 Ngẫu nhiên</button>
+    <button class="btn-speak" id="btn-word">🔊 Đọc từ</button>
+    <button class="btn-speak-ex" id="btn-ex">💬 Đọc ví dụ</button>
+    <button class="btn-flip" id="btn-flip">🔄 Lật thẻ</button>
+    <button class="btn-random" id="btn-rand">🔀 Ngẫu nhiên</button>
   </div>
 
   <script>
@@ -220,7 +216,7 @@ Use code with caution.
 { kanji: "調和", hiragana: "ちょうわ", hanviet: "ĐIỀU HÒA", meaning: "Hài hòa, điều hòa", example: "自然と調和した美しい街並みが広がっている。\n(Cảnh quan đô thị xinh đẹp hài hòa với thiên nhiên đang trải rộng.)" }
 ];
 let currentIndex = 0;
-let historyStack =; // Đã sửa lỗi cú pháp ở đây
+const historyStack = Array.of(0);
 let historyPointer = 0;
 const cardEl = document.getElementById('flashcard');
 const sceneEl = document.getElementById('scene');
@@ -232,7 +228,7 @@ const hanvietEl = document.getElementById('hanviet-text');
 const meaningEl = document.getElementById('meaning-text');
 const exampleEl = document.getElementById('example-text');
 function renderCard(index, note = "") {
-const item = rawVocabList[index];
+const item = rawVocabList.at(index);
 cardEl.classList.remove('is-flipped');
 setTimeout(() => {
 kanjiEl.textContent = item.kanji;
@@ -250,7 +246,7 @@ cardEl.classList.toggle('is-flipped');
 function nextCard() {
 if (historyPointer < historyStack.length - 1) {
 historyPointer++;
-currentIndex = historyStack[historyPointer];
+currentIndex = historyStack.at(historyPointer);
 renderCard(currentIndex, "Tiến tới từ tiếp theo trong lịch sử");
 } else {
 currentIndex = (currentIndex + 1) % rawVocabList.length;
@@ -262,7 +258,7 @@ renderCard(currentIndex, "");
 function prevCard() {
 if (historyPointer > 0) {
 historyPointer--;
-currentIndex = historyStack[historyPointer];
+currentIndex = historyStack.at(historyPointer);
 renderCard(currentIndex, "↩ Quay lại từ đã xem");
 } else {
 statusEl.textContent = "Đang ở từ đầu tiên rồi!";
@@ -275,7 +271,7 @@ do {
 randIndex = Math.floor(Math.random() * rawVocabList.length);
 } while (randIndex === currentIndex);
 currentIndex = randIndex;
-historyStack = historyStack.slice(0, historyPointer + 1);
+historyStack.length = historyPointer + 1;
 historyStack.push(currentIndex);
 historyPointer = historyStack.length - 1;
 renderCard(currentIndex, "🔀 Đã chọn ngẫu nhiên");
@@ -289,33 +285,37 @@ window.speechSynthesis.cancel();
 const utterance = new SpeechSynthesisUtterance(text);
 utterance.lang = 'ja-JP';
 utterance.rate = 0.95;
+const voices = window.speechSynthesis.getVoices();
+const jpVoice = voices.find(v => v.lang.includes('ja'));
+if (jpVoice) utterance.voice = jpVoice;
 window.speechSynthesis.speak(utterance);
 }
-// Đọc từ vựng
-function speakWord() {
-const item = rawVocabList[currentIndex];
+document.getElementById('btn-word').addEventListener('click', () => {
+const item = rawVocabList.at(currentIndex);
 playJapaneseText(item.hiragana || item.kanji);
-}
-// Đọc câu ví dụ (chỉ lấy dòng tiếng Nhật phía trên dấu xuống dòng)
-function speakExample() {
-const item = rawVocabList[currentIndex];
-const jpSentence = item.example.split('\n')[0].trim();
+});
+document.getElementById('btn-ex').addEventListener('click', () => {
+const item = rawVocabList.at(currentIndex);
+const jpSentence = item.example.split('\n').at(0).trim();
 playJapaneseText(jpSentence);
-}
-// Xử lý chạm và vuốt (Touch & Mouse)
+});
+document.getElementById('btn-flip').addEventListener('click', flipCard);
+document.getElementById('btn-rand').addEventListener('click', nextRandomCard);
 let startX = 0;
 let startY = 0;
 let isDragging = false;
-sceneEl.addEventListener('pointerdown', (e) => {
-startX = e.clientX;
-startY = e.clientY;
+sceneEl.addEventListener('touchstart', (e) => {
+const touch = e.touches.item(0);
+startX = touch.clientX;
+startY = touch.clientY;
 isDragging = true;
-});
-sceneEl.addEventListener('pointerup', (e) => {
+}, { passive: true });
+sceneEl.addEventListener('touchend', (e) => {
 if (!isDragging) return;
 isDragging = false;
-const diffX = e.clientX - startX;
-const diffY = e.clientY - startY;
+const touch = e.changedTouches.item(0);
+const diffX = touch.clientX - startX;
+const diffY = touch.clientY - startY;
 const absX = Math.abs(diffX);
 const absY = Math.abs(diffY);
 if (absX < 15 && absY < 15) {
@@ -323,27 +323,13 @@ flipCard();
 return;
 }
 if (absX > absY) {
-if (diffX < -40) {
-nextCard();
-} else if (diffX > 40) {
-prevCard();
-}
-} else {
-if (diffY < -40) {
-prevCard();
-}
-}
-});
-// Hỗ trợ phím tắt trên máy tính
-document.addEventListener('keydown', (e) => {
-if (e.code === 'Space') {
-e.preventDefault();
-flipCard();
-} else if (e.code === 'ArrowLeft') {
-nextCard();
-} else if (e.code === 'ArrowRight' || e.code === 'ArrowUp') {
+if (diffX < -40) nextCard();
+else if (diffX > 40) prevCard();
+} else if (diffY < -40) {
 prevCard();
 }
 });
-// Khởi tạo thẻ đầu tiên
+sceneEl.addEventListener('click', () => {
+if (!('ontouchstart' in window)) flipCard();
+});
 renderCard(0);
