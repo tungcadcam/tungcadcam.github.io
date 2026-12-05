@@ -244,7 +244,7 @@
 
     // Hiển thị dữ liệu lên thẻ
     function renderCard(index) {
-      const item = vocabList.at(index);
+      const item = vocabList[index];
       document.getElementById('kanji-text').innerText = item.kanji;
       document.getElementById('hira-text').innerText = item.hiragana;
       document.getElementById('hanviet-text').innerText = item.hanviet;
@@ -277,14 +277,14 @@
 
     // Đọc từ vựng
     function speakJapanese() {
-      const item = vocabList.at(currentIndex);
+      const item = vocabList[currentIndex];
       playJapaneseVoice(item.hiragana);
     }
 
     // Đọc câu ví dụ (tách lấy phần tiếng Nhật trước dấu xuống dòng)
     function speakExample() {
-      const item = vocabList.at(currentIndex);
-      const jpExample = item.example.split('\n').at(0);
+      const item = vocabList[currentIndex];
+      const jpExample = item.example.split('\n')[0];
       playJapaneseVoice(jpExample);
     }
 
