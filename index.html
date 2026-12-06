@@ -45,17 +45,28 @@
       height: 360px;
       perspective: 1000px;
       margin-bottom: 25px;
+      touch-action: pan-y;
+      overflow: hidden;
+      border-radius: 24px;
     }
     .card {
       width: 100%;
       height: 100%;
       position: relative;
-      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.25s;
       transform-style: preserve-3d;
       cursor: pointer;
     }
     .card.is-flipped {
       transform: rotateY(180deg);
+    }
+    .card.slide-left {
+      transform: translateX(-110%) rotate(-5deg) !important;
+      opacity: 0;
+    }
+    .card.slide-right {
+      transform: translateX(110%) rotate(5deg) !important;
+      opacity: 0;
     }
     .card-face {
       position: absolute;
@@ -118,6 +129,7 @@
       border-radius: 12px;
       width: 100%;
       line-height: 1.4;
+      white-space: pre-line;
     }
     /* Khu vực nút bấm */
     .controls {
@@ -130,14 +142,14 @@
     button {
       border: none;
       border-radius: 16px;
-      padding: 16px;
-      font-size: 16px;
+      padding: 16px 10px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       transition: transform 0.1s, opacity 0.2s;
     }
     button:active {
@@ -146,7 +158,10 @@
     .btn-speak {
       background-color: #e8f4fd;
       color: #2980b9;
-      grid-column: span 2; /* Nút đọc chiếm trọn 1 hàng trên */
+    }
+    .btn-example {
+      background-color: #fef5e7;
+      color: #d35400;
     }
     .btn-flip {
       background-color: #2c3e50;
@@ -162,7 +177,7 @@
 
   <div class="header">
     <h1>Học Kanji Mini</h1>
-    <div class="counter" id="counter">Từ 1 / </div>
+    <div class="counter" id="counter">Từ 1 / 523</div>
   </div>
 
   <div class="scene">
@@ -170,20 +185,22 @@
       <!-- Mặt trước -->
       <div class="card-face card-face-front">
         <div class="kanji" id="kanji-text">食べる</div>
-        <div class="hint">Chạm vào thẻ để lật</div>
+        <div class="hint">Chạm để lật • Vuốt ngang đổi từ</div>
       </div>
       <!-- Mặt sau -->
       <div class="card-face card-face-back">
         <div class="hiragana" id="hira-text">たべる</div>
         <div class="hanviet" id="hanviet-text">THỰC</div>
         <div class="meaning" id="meaning-text">Ăn</div>
-        <div class="example" id="example-text">毎日ご飯を食べます。<br>(Mỗi ngày tôi đều ăn cơm.)</div>
+        <div class="example" id="example-text">毎日ご飯を食べます。
+<br>(Mỗi ngày tôi đều ăn cơm.)</div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc phát âm</button>
+    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc từ</button>
+    <button class="btn-example" onclick="speakExample()">💬 Đọc ví dụ</button>
     <button class="btn-flip" onclick="flipCard()">🔄 Lật thẻ</button>
     <button class="btn-random" onclick="nextRandomCard()">🔀 Từ ngẫu nhiên</button>
   </div>
@@ -191,16 +208,12 @@
   <script>
     // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
     const vocabList = [
-      {
-        kanji: "食べる",
-        hiragana: "たべる",
-        hanviet: "THỰC",
-        meaning: "Ăn",
-        example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"
-      },
-   ];
+  { kanji: "食べる", hiragana: "たべる", hanviet: "THỰC", meaning: "Ăn", example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"  },  
+  { kanji: "もろに", hiragana: "もろに", hanviet: "", meaning: "Hoàn toàn, cả thảy, triệt để, trực tiếp", example: "今回の円安の影響をもろに受けて、輸入品の価格が急騰している。\n(Hứng chịu trực diện ảnh hưởng của việc đồng Yên mất giá lần này, giá cả hàng nhập khẩu đang tăng vọt.)" }
+];
 
     let currentIndex = 0;
+    let isAnimating = false;
     const cardElement = document.getElementById('flashcard');
 
     // Hiển thị dữ liệu lên thẻ
@@ -216,21 +229,18 @@
 
     // Lật thẻ
     function flipCard() {
+      if (isAnimating) return;
       cardElement.classList.toggle('is-flipped');
     }
 
-    // Đọc phát âm tiếng Nhật (Tương thích tốt với Safari iOS)
-    function speakJapanese() {
-      // Hủy âm thanh đang đọc dở (nếu có)
+    // Hàm phát âm chung cho Safari iOS
+    function playJapaneseVoice(text) {
       window.speechSynthesis.cancel();
 
-      const item = vocabList[currentIndex];
-      // Đọc phần Hiragana để đảm bảo giọng đọc chuẩn xác nhất, hoặc đọc Kanji
-      const utterance = new SpeechSynthesisUtterance(item.hiragana);
+      const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ja-JP';
-      utterance.rate = 0.9; // Tốc độ đọc hơi chậm một chút cho dễ nghe
+      utterance.rate = 0.9;
 
-      // Tìm giọng tiếng Nhật trên thiết bị (Kyoko hoặc Otoya trên iOS)
       const voices = window.speechSynthesis.getVoices();
       const jpVoice = voices.find(voice => voice.lang === 'ja-JP' || voice.lang === 'ja_JP');
       if (jpVoice) {
@@ -240,11 +250,79 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    // Đọc từ vựng
+    function speakJapanese() {
+      const item = vocabList[currentIndex];
+      playJapaneseVoice(item.hiragana);
+    }
+
+    // Đọc câu ví dụ (tách lấy phần tiếng Nhật trước dấu xuống dòng)
+    function speakExample() {
+      const item = vocabList[currentIndex];
+      const jpExample = item.example.split('\n')[0];
+      playJapaneseVoice(jpExample);
+    }
+
+    // Hiệu ứng trượt ngang sang từ tiếp theo / trước đó
+    function slideToCard(direction) {
+      if (isAnimating || vocabList.length <= 1) return;
+      isAnimating = true;
+
+      cardElement.classList.add(direction === 'next' ? 'slide-left' : 'slide-right');
+
+      setTimeout(() => {
+        cardElement.classList.remove('is-flipped');
+        if (direction === 'next') {
+          currentIndex = (currentIndex + 1) % vocabList.length;
+        } else {
+          currentIndex = (currentIndex - 1 + vocabList.length) % vocabList.length;
+        }
+        renderCard(currentIndex);
+
+        cardElement.style.transition = 'none';
+        cardElement.classList.remove('slide-left', 'slide-right');
+        cardElement.style.transform = direction === 'next' ? 'translateX(110%)' : 'translateX(-110%)';
+        cardElement.style.opacity = '0';
+
+        void cardElement.offsetWidth;
+
+        cardElement.style.transition = '';
+        cardElement.style.transform = '';
+        cardElement.style.opacity = '1';
+
+        setTimeout(() => {
+          isAnimating = false;
+        }, 300);
+      }, 220);
+    }
+
+    // Nhận diện thao tác vuốt ngang trên iPhone
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    cardElement.addEventListener('touchstart', function(e) {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    cardElement.addEventListener('touchend', function(e) {
+      const diffX = e.changedTouches[0].screenX - touchStartX;
+      const diffY = e.changedTouches[0].screenY - touchStartY;
+
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+        if (diffX < 0) {
+          slideToCard('next'); // Vuốt trái -> Từ sau
+        } else {
+          slideToCard('prev'); // Vuốt phải -> Từ trước
+        }
+      }
+    }, { passive: true });
+
     // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
-      // Úp thẻ lại mặt trước trước khi đổi từ
+     // Úp thẻ lại mặt trước trước khi đổi từ
       if (cardElement.classList.contains('is-flipped')) {
         cardElement.classList.remove('is-flipped');
         setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
@@ -269,3 +347,4 @@
   </script>
 </body>
 </html>
+
