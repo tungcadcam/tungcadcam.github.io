@@ -209,6 +209,27 @@
     // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
     const vocabList = [
   { kanji: "食べる", hiragana: "たべる", hanviet: "THỰC", meaning: "Ăn", example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"  },  
+  { kanji: "用心", hiragana: "ようじん", hanviet: "DỤNG TÂM", meaning: "Cẩn trọng", example: "この辺りは夜道が暗いので、用心して歩いてください。\n(Khu vực này đường tối vào ban đêm nên hãy đi bộ cẩn thận.)" },
+  { kanji: "予感", hiragana: "よかん", hanviet: "DỰ CẢM", meaning: "Dự cảm, linh tính", example: "今日は何かいいことが起こりそうな予感がする。\n(Hôm nay tôi có linh tính rằng sắp có chuyện tốt đẹp xảy ra.)" },
+  { kanji: "視線", hiragana: "しせん", hanviet: "THỊ TUYẾN", meaning: "Ánh nhìn, liếc", example: "周りからの視線が気になって集中できない。\n(Tôi để ý ánh nhìn từ xung quanh nên không thể tập trung được.)" },
+  { kanji: "迷信", hiragana: "めいしん", hanviet: "MÊ TÍN", meaning: "Mê tín", example: "黒猫が横切ると不吉だというのは単なる迷信だ。\n(Việc mèo đen chạy ngang qua là điềm gở chỉ là mê tín mà thôi.)" },
+  { kanji: "縁", hiragana: "えん", hanviet: "DUYÊN", meaning: "Duyên nợ, mối liên hệ", example: "これも何かの縁ですから、これからもよろしくお願いします。\n(Đây cũng là một cái duyên, sau này mong được anh giúp đỡ.)" },
+  { kanji: "使い捨て", hiragana: "つかいすて", hanviet: "SỬ XÁ", meaning: "Dùng một lần", example: "環境のために、使い捨てのプラスチック製品を減らすべきだ。\n(Vì môi trường, chúng ta nên giảm bớt các sản phẩm nhựa dùng một lần.)" },
+  { kanji: "下取り", hiragana: "したどり", hanviet: "HẠ THỦ", meaning: "Đổi, trao đổi", example: "古い車を下取りに出して、新車を購入した。\n(Tôi đem chiếc xe cũ đi đổi bù tiền để mua xe mới.)" },
+  { kanji: "倹約", hiragana: "けんやく", hanviet: "KIẾM ƯỚC", meaning: "Tiết kiệm", example: "将来のために普段から倹約を心がけている。\n(Vì tương lai nên bình thường tôi luôn chú ý tiết kiệm.)" },
+  { kanji: "出費", hiragana: "しゅっぴ", hanviet: "XUẤT PHÍ", meaning: "Chi phí", example: "今月は結婚式が続いて出費が多かった。\n(Tháng này đám cưới liên tục nên chi phí tốn kém nhiều.)" },
+  { kanji: "会計", hiragana: "かいけい", hanviet: "HỘI KẾ", meaning: "Kế toán, tính tiền", example: "食事が終わったので、レジで会計を済ませた。\n(Ăn xong nên tôi đã thanh toán tiền ở quầy thu ngân.)" },
+  { kanji: "所得", hiragana: "しょとく", hanviet: "SỞ ĐẮC", meaning: "Thu nhập", example: "所得に応じて支払う税金の額が変わる。\n(Số tiền thuế phải đóng sẽ thay đổi tùy theo thu nhập.)" },
+  { kanji: "採用", hiragana: "さいよう", hanviet: "THẢI DỤNG", meaning: "Tuyển dụng, thu nhận", example: "新しいプロジェクトに彼のアイデアが採用された。\n(Ý tưởng của anh ấy đã được thông qua cho dự án mới.)" },
+  { kanji: "雇用", hiragana: "こよう", hanviet: "CỔ DỤNG", meaning: "Tuyển dụng", example: "景気が悪化し、若者の雇用問題が深刻になっている。\n(Kinh tế suy thoái khiến vấn đề việc làm của giới trẻ trở nên nghiêm trọng.)" },
+  { kanji: "所属", hiragana: "しょぞく", hanviet: "SỞ THUỘC", meaning: "Thành viên, thuộc vào", example: "私は大学でテニスサークルに所属している。\n(Ở trường đại học, tôi là thành viên của câu lạc bộ quần vợt.)" },
+  { kanji: "待遇", hiragana: "たいぐう", hanviet: "ĐÃI NGỘ", meaning: "Đãi ngộ", example: "この会社は社員に対する待遇がとても良い。\n(Công ty này có chế độ đãi ngộ đối với nhân viên rất tốt.)" },
+  { kanji: "派遣", hiragana: "はけん", hanviet: "PHÁI KHIẾN", meaning: "Phái cử", example: "来月から海外の支社に派遣されることになった。\n(Tôi đã có quyết định được cử đi công tác ở chi nhánh nước ngoài từ tháng sau.)" },
+  { kanji: "赴任", hiragana: "ふにん", hanviet: "PHÓ NHÂM", meaning: "Nhậm chức (ở nơi khác)", example: "父は単身で大阪に赴任している。\n(Bố tôi đang đi nhậm chức một mình ở Osaka.)" },
+  { kanji: "地元", hiragana: "じもと", hanviet: "ĐỊA NGUYÊN", meaning: "Địa phương", example: "卒業したら地元に帰って就職するつもりだ。\n(Sau khi tốt nghiệp tôi dự định sẽ về quê tìm việc.)" },
+  { kanji: "現役", hiragana: "げんえき", hanviet: "HIỆN DỊCH", meaning: "Đương chức, đương nhiệm", example: "あの選手は40歳を過ぎてもまだ現役で活躍している。\n(Vận động viên đó dù đã qua 40 tuổi nhưng vẫn đang thi đấu đỉnh cao.)" },
+  { kanji: "指図", hiragana: "さしず", hanviet: "CHỈ ĐỒ", meaning: "Hướng dẫn", example: "いちいち他人に指図されたくない。\n(Tôi không muốn bị người khác chỉ trỏ, ra lệnh từng chút một.)" },
+  { kanji: "操縦", hiragana: "そうじゅう", hanviet: "THAO TÚNG", meaning: "Điều khiển, thao tác", example: "彼は大型飛行機を操縦する資格を持っている。\n(Anh ấy có bằng lái điều khiển máy bay cỡ lớn.)" },        
   { kanji: "もろに", hiragana: "もろに", hanviet: "", meaning: "Hoàn toàn, cả thảy, triệt để, trực tiếp", example: "今回の円安の影響をもろに受けて、輸入品の価格が急騰している。\n(Hứng chịu trực diện ảnh hưởng của việc đồng Yên mất giá lần này, giá cả hàng nhập khẩu đang tăng vọt.)" }
 ];
 
