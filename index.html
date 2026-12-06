@@ -207,7 +207,7 @@
 
   <script>
     // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
-    const vocabList =// [
+    const vocabList =[
   { kanji: "食べる", hiragana: "たべる", hanviet: "THỰC", meaning: "Ăn", example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"  },  
   { kanji: "青春", hiragana: "せいしゅん", hanviet: "THANH XUÂN", meaning: "Tuổi trẻ", example: "青春時代を思い出すと懐かしい気持ちになる。\n(Khi nhớ lại thời tuổi trẻ, lòng tôi lại trào dâng nỗi nhớ nhung.)" },
   { kanji: "晩年", hiragana: "ばんねん", hanviet: "VẪN NIÊN", meaning: "Cuối đời", example: "彼は晩年を静かな田舎で過ごした。\n(Ông ấy đã trải qua những năm tháng cuối đời ở một vùng quê yên tĩnh.)" },
@@ -731,7 +731,7 @@
   { kanji: "あえて", hiragana: "あえて", hanviet: "", meaning: "Mạnh dạn, dám", example: "みんなが賛成する中で、彼はあえて反対意見を述べて議論を深めた。\n(Giữa lúc mọi người đều tán thành, anh ấy đã mạnh dạn nêu ra ý kiến phản đối để làm sâu sắc thêm cuộc thảo luận.)" },
   { kanji: "あわや", hiragana: "あわや", hanviet: "", meaning: "Trong một thoáng, suýt", example: "居眠り運転の車が対向車線にはみ出し、あわや大惨事になるところだった。\n(Chiếc xe do tài xế ngủ gật lấn sang làn đường ngược chiều, suýt chút nữa thì đã gây ra thảm họa lớn.)" },
   { kanji: "もろに", hiragana: "もろに", hanviet: "", meaning: "Hoàn toàn, cả thảy, triệt để, trực tiếp", example: "今回の円安の影響をもろに受けて、輸入品の価格が急騰している。\n(Hứng chịu trực diện ảnh hưởng của việc đồng Yên mất giá lần này, giá cả hàng nhập khẩu đang tăng vọt.)" }
-];//
+];
 
     let currentIndex = 0;
     let isAnimating = false;
@@ -865,11 +865,7 @@
     // Khởi tạo thẻ đầu tiên và kích hoạt danh sách giọng đọc cho iOS
     window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
     renderCard(currentIndex);
-   // 
-   function flipCard() { ... }
-function speakJapanese() { ... }
-function speakExample() { ... }
-function nextRandomCard() { ... };
+
    
   </script>
 </body>
