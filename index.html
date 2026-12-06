@@ -45,17 +45,28 @@
       height: 360px;
       perspective: 1000px;
       margin-bottom: 25px;
+      touch-action: pan-y;
+      overflow: hidden;
+      border-radius: 24px;
     }
     .card {
       width: 100%;
       height: 100%;
       position: relative;
-      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.25s;
       transform-style: preserve-3d;
       cursor: pointer;
     }
     .card.is-flipped {
       transform: rotateY(180deg);
+    }
+    .card.slide-left {
+      transform: translateX(-110%) rotate(-5deg) !important;
+      opacity: 0;
+    }
+    .card.slide-right {
+      transform: translateX(110%) rotate(5deg) !important;
+      opacity: 0;
     }
     .card-face {
       position: absolute;
@@ -118,6 +129,7 @@
       border-radius: 12px;
       width: 100%;
       line-height: 1.4;
+      white-space: pre-line;
     }
     /* Khu vực nút bấm */
     .controls {
@@ -130,14 +142,14 @@
     button {
       border: none;
       border-radius: 16px;
-      padding: 16px;
-      font-size: 16px;
+      padding: 16px 10px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       transition: transform 0.1s, opacity 0.2s;
     }
     button:active {
@@ -146,7 +158,10 @@
     .btn-speak {
       background-color: #e8f4fd;
       color: #2980b9;
-      grid-column: span 2; /* Nút đọc chiếm trọn 1 hàng trên */
+    }
+    .btn-example {
+      background-color: #fef5e7;
+      color: #d35400;
     }
     .btn-flip {
       background-color: #2c3e50;
@@ -162,7 +177,7 @@
 
   <div class="header">
     <h1>Học Kanji Mini</h1>
-    <div class="counter" id="counter">Từ 1 / 15</div>
+    <div class="counter" id="counter">Từ 1 / 523</div>
   </div>
 
   <div class="scene">
@@ -170,20 +185,22 @@
       <!-- Mặt trước -->
       <div class="card-face card-face-front">
         <div class="kanji" id="kanji-text">食べる</div>
-        <div class="hint">Chạm vào thẻ để lật</div>
+        <div class="hint">Chạm để lật • Vuốt ngang đổi từ</div>
       </div>
       <!-- Mặt sau -->
       <div class="card-face card-face-back">
         <div class="hiragana" id="hira-text">たべる</div>
         <div class="hanviet" id="hanviet-text">THỰC</div>
         <div class="meaning" id="meaning-text">Ăn</div>
-        <div class="example" id="example-text">毎日ご飯を食べます。<br>(Mỗi ngày tôi đều ăn cơm ngon lam.)</div>
+        <div class="example" id="example-text">毎日ご飯を食べます。
+<br>(Mỗi ngày tôi đều ăn cơm.)</div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc phát âm</button>
+    <button class="btn-speak" onclick="speakJapanese()">🔊 Đọc từ</button>
+    <button class="btn-example" onclick="speakExample()">💬 Đọc ví dụ</button>
     <button class="btn-flip" onclick="flipCard()">🔄 Lật thẻ</button>
     <button class="btn-random" onclick="nextRandomCard()">🔀 Từ ngẫu nhiên</button>
   </div>
@@ -191,51 +208,534 @@
   <script>
     // 1. DANH SÁCH TỪ VỰNG (Bạn có thể tự thêm từ mới vào đây theo cấu trúc bên dưới)
     const vocabList = [
-      {
-        kanji: "食べる",
-        hiragana: "たべる",
-        hanviet: "THỰC",
-        meaning: "Ăn",
-        example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm ngon lam.)"
-      },
-      {
-        kanji: "飲む",
-        hiragana: "のむ",
-        hanviet: "ẨM",
-        meaning: "Uống",
-        example: "水を飲みます。\n(Tôi uống nước.)"
-      },
-      {
-        kanji: "行く",
-        hiragana: "いく",
-        hanviet: "HÀNH",
-        meaning: "Đi",
-        example: "学校に行きます。\n(Tôi đi đến trường.)"
-      },
-      {
-        kanji: "見る",
-        hiragana: "みる",
-        hanviet: "KIẾN",
-        meaning: "Xem, nhìn",
-        example: "テレビを見ます。\n(Tôi xem tivi.)"
-      },
-      {
-        kanji: "勉強",
-        hiragana: "べんきょう",
-        hanviet: "MIỄN CƯỜNG",
-        meaning: "Học tập",
-        example: "日本語を勉強します。\n(Tôi học tiếng Nhật.)"
-      },
-      {
-        kanji: "時間",
-        hiragana: "じかん",
-        hanviet: "THỜI GIAN",
-        meaning: "Thời gian, tiếng đồng hồ",
-        example: "時間がありません。\n(Tôi không có thời gian.)"
-      }
-    ];
+  { kanji: "食べる", hiragana: "たべる", hanviet: "THỰC", meaning: "Ăn", example: "毎日ご飯を食べます。\n(Mỗi ngày tôi đều ăn cơm.)"  },  
+  { kanji: "青春", hiragana: "せいしゅん", hanviet: "THANH XUÂN", meaning: "Tuổi trẻ", example: "青春時代を思い出すと懐かしい気持ちになる。\n(Khi nhớ lại thời tuổi trẻ, lòng tôi lại trào dâng nỗi nhớ nhung.)" } , 
+  { kanji: "晩年", hiragana: "ばんねん", hanviet: "VẪN NIÊN", meaning: "Cuối đời", example: "彼は晩年を静かな田舎で過ごした。\n(Ông ấy đã trải qua những năm tháng cuối đời ở một vùng quê yên tĩnh.)" },
+  { kanji: "葬式", hiragana: "そうしき", hanviet: "TÁNG THỨC", meaning: "Đám tang", example: "昨日、恩師の葬式に参列してきた。\n(Hôm qua tôi đã đi dự đám tang của người thầy cũ.)" },
+  { kanji: "世帯", hiragana: "せたい", hanviet: "THẾ ĐỚI", meaning: "Hộ gia đình", example: "最近は一人暮らしの世帯が増えている。\n(Gần đây số hộ gia đình sống độc thân đang tăng lên.)" },
+  { kanji: "世間", hiragana: "せけん", hanviet: "THẾ GIAN", meaning: "Thế giới", example: "世間の目を気にして行動するのは疲れる。\n(Hành động mà cứ để ý ánh mắt của người đời thì thật mệt mỏi.)" },
+  { kanji: "庶民", hiragana: "しょみん", hanviet: "THỨ DÂN", meaning: "Dân thường", example: "この料理は昔から庶民に親しまれてきた。\n(Món ăn này từ xưa đã được người dân thường yêu thích.)" },
+  { kanji: "おんぶ", hiragana: "おんぶ", hanviet: "", meaning: "Cõng, địu", example: "眠ってしまった子供をおんぶして家に帰った。\n(Tôi cõng đứa trẻ đã ngủ thiếp đi và trở về nhà.)" },
+  { kanji: "片言", hiragana: "かたこと", hanviet: "PHIẾN NGÔN", meaning: "Bập bõm (nói)", example: "娘はまだ片言でしか話せない。\n(Con gái tôi vẫn chỉ mới nói bập bõm được thôi.)" },
+  { kanji: "夜更かし", hiragana: "よふかし", hanviet: "DẠ CANH", meaning: "Thức khuya", example: "試験前だからといって、夜更かしは体に良くない。\n(Dù là trước kỳ thi thì việc thức khuya cũng không tốt cho sức khỏe.)" },
+  { kanji: "家出", hiragana: "いえで", hanviet: "GIA XUẤT", meaning: "Bỏ nhà", example: "親と喧嘩して家出をしたことがある。\n(Tôi từng cãi nhau với bố mẹ rồi bỏ nhà đi.)" },
+  { kanji: "戸締り", hiragana: "とじまり", hanviet: "HỘ ĐẾ", meaning: "Khóa cửa", example: "出かける前にしっかり戸締りをしてください。\n(Trước khi ra ngoài hãy khóa cửa cẩn thận.)" },
+  { kanji: "ずぶぬれ", hiragana: "ずぶぬれ", hanviet: "", meaning: "Ướt đẫm, ướt sũng", example: "急な夕立に遭って、服がずぶぬれになった。\n(Gặp cơn mưa rào bất chợt nên quần áo tôi ướt sũng.)" },
+  { kanji: "顔つき", hiragana: "かおつき", hanviet: "NHAN", meaning: "Vẻ mặt, biểu cảm", example: "久し振りに会ったら、すっかり大人の顔つきになっていた。\n(Lâu ngày gặp lại, vẻ mặt cậu ấy đã trở nên chững chạc như người lớn.)" },
+  { kanji: "身なり", hiragana: "みなり", hanviet: "THÂN", meaning: "Ngoại hình, diện mạo", example: "面接に行くときは、身なりを整えることが大切だ。\n(Khi đi phỏng vấn, việc chỉnh trang diện mạo là rất quan trọng.)" },
+  { kanji: "身の回り", hiragana: "みのまわり", hanviet: "THÂN HỒI", meaning: "Chuyện thường ngày", example: "自分の身の回りのことは自分でするようにしなさい。\n(Hãy tự làm những việc sinh hoạt thường ngày của bản thân.)" },
+  { kanji: "身振り", hiragana: "みぶり", hanviet: "THÂN CHẤN", meaning: "Cử chỉ, điệu bộ", example: "言葉が通じないので、身振り手振りで説明した。\n(Vì bất đồng ngôn ngữ nên tôi đã giải thích bằng cử chỉ và điệu bộ.)" },
+  { kanji: "良心", hiragana: "りょうしん", hanviet: "LƯƠNG TÂM", meaning: "Lương tâm", example: "嘘をついたことで、良心が痛む。\n(Vì đã nói dối nên lương tâm tôi cảm thấy cắn rứt.)" },
+  { kanji: "素質", hiragana: "そしつ", hanviet: "TỐ CHẤT", meaning: "Tố chất", example: "彼には優れた音楽家になる素質がある。\n(Cậu ấy có tố chất để trở thành một nhạc sĩ xuất sắc.)" },
+  { kanji: "好意", hiragana: "こうい", hanviet: "HẢO Ý", meaning: "Ý tốt, thiện chí", example: "彼女の好意に甘えて、駅まで送ってもらった。\n(Nhận lấy thiện chí của cô ấy, tôi đã được đưa ra tận nhà ga.)" },
+  { kanji: "ため息", hiragana: "ためいき", hanviet: "TỨC", meaning: "Thở dài", example: "難しい問題を見て、思わずため息が出た。\n(Nhìn thấy bài toán khó, tôi bất giác thở dài.)" },
+  { kanji: "ど忘れ", hiragana: "どわすれ", hanviet: "VONG", meaning: "Chợt quên, đột nhiên quên", example: "知っているはずの漢字をど忘れしてしまった。\n(Tôi chợt quên mất chữ Kanji mà đáng lẽ mình phải biết.)" },
+  { kanji: "用心", hiragana: "ようじん", hanviet: "DỤNG TÂM", meaning: "Cẩn trọng", example: "この辺りは夜道が暗いので、用心して歩いてください。\n(Khu vực này đường tối vào ban đêm nên hãy đi bộ cẩn thận.)" },
+  { kanji: "予感", hiragana: "よかん", hanviet: "DỰ CẢM", meaning: "Dự cảm, linh tính", example: "今日は何かいいことが起こりそうな予感がする。\n(Hôm nay tôi có linh tính rằng sắp có chuyện tốt đẹp xảy ra.)" },
+  { kanji: "視線", hiragana: "しせん", hanviet: "THỊ TUYẾN", meaning: "Ánh nhìn, liếc", example: "周りからの視線が気になって集中できない。\n(Tôi để ý ánh nhìn từ xung quanh nên không thể tập trung được.)" },
+  { kanji: "迷信", hiragana: "めいしん", hanviet: "MÊ TÍN", meaning: "Mê tín", example: "黒猫が横切ると不吉だというのは単なる迷信だ。\n(Việc mèo đen chạy ngang qua là điềm gở chỉ là mê tín mà thôi.)" },
+  { kanji: "縁", hiragana: "えん", hanviet: "DUYÊN", meaning: "Duyên nợ, mối liên hệ", example: "これも何かの縁ですから、これからもよろしくお願いします。\n(Đây cũng là một cái duyên, sau này mong được anh giúp đỡ.)" },
+  { kanji: "使い捨て", hiragana: "つかいすて", hanviet: "SỬ XÁ", meaning: "Dùng một lần", example: "環境のために、使い捨てのプラスチック製品を減らすべきだ。\n(Vì môi trường, chúng ta nên giảm bớt các sản phẩm nhựa dùng một lần.)" },
+  { kanji: "下取り", hiragana: "したどり", hanviet: "HẠ THỦ", meaning: "Đổi, trao đổi", example: "古い車を下取りに出して、新車を購入した。\n(Tôi đem chiếc xe cũ đi đổi bù tiền để mua xe mới.)" },
+  { kanji: "倹約", hiragana: "けんやく", hanviet: "KIẾM ƯỚC", meaning: "Tiết kiệm", example: "将来のために普段から倹約を心がけている。\n(Vì tương lai nên bình thường tôi luôn chú ý tiết kiệm.)" },
+  { kanji: "出費", hiragana: "しゅっぴ", hanviet: "XUẤT PHÍ", meaning: "Chi phí", example: "今月は結婚式が続いて出費が多かった。\n(Tháng này đám cưới liên tục nên chi phí tốn kém nhiều.)" },
+  { kanji: "会計", hiragana: "かいけい", hanviet: "HỘI KẾ", meaning: "Kế toán, tính tiền", example: "食事が終わったので、レジで会計を済ませた。\n(Ăn xong nên tôi đã thanh toán tiền ở quầy thu ngân.)" },
+  { kanji: "所得", hiragana: "しょとく", hanviet: "SỞ ĐẮC", meaning: "Thu nhập", example: "所得に応じて支払う税金の額が変わる。\n(Số tiền thuế phải đóng sẽ thay đổi tùy theo thu nhập.)" },
+  { kanji: "採用", hiragana: "さいよう", hanviet: "THẢI DỤNG", meaning: "Tuyển dụng, thu nhận", example: "新しいプロジェクトに彼のアイデアが採用された。\n(Ý tưởng của anh ấy đã được thông qua cho dự án mới.)" },
+  { kanji: "雇用", hiragana: "こよう", hanviet: "CỔ DỤNG", meaning: "Tuyển dụng", example: "景気が悪化し、若者の雇用問題が深刻になっている。\n(Kinh tế suy thoái khiến vấn đề việc làm của giới trẻ trở nên nghiêm trọng.)" },
+  { kanji: "所属", hiragana: "しょぞく", hanviet: "SỞ THUỘC", meaning: "Thành viên, thuộc vào", example: "私は大学でテニスサークルに所属している。\n(Ở trường đại học, tôi là thành viên của câu lạc bộ quần vợt.)" },
+  { kanji: "待遇", hiragana: "たいぐう", hanviet: "ĐÃI NGỘ", meaning: "Đãi ngộ", example: "この会社は社員に対する待遇がとても良い。\n(Công ty này có chế độ đãi ngộ đối với nhân viên rất tốt.)" },
+  { kanji: "派遣", hiragana: "はけん", hanviet: "PHÁI KHIẾN", meaning: "Phái cử", example: "来月から海外の支社に派遣されることになった。\n(Tôi đã có quyết định được cử đi công tác ở chi nhánh nước ngoài từ tháng sau.)" },
+  { kanji: "赴任", hiragana: "ふにん", hanviet: "PHÓ NHÂM", meaning: "Nhậm chức (ở nơi khác)", example: "父は単身で大阪に赴任している。\n(Bố tôi đang đi nhậm chức một mình ở Osaka.)" },
+  { kanji: "地元", hiragana: "じもと", hanviet: "ĐỊA NGUYÊN", meaning: "Địa phương", example: "卒業したら地元に帰って就職するつもりだ。\n(Sau khi tốt nghiệp tôi dự định sẽ về quê tìm việc.)" },
+  { kanji: "現役", hiragana: "げんえき", hanviet: "HIỆN DỊCH", meaning: "Đương chức, đương nhiệm", example: "あの選手は40歳を過ぎてもまだ現役で活躍している。\n(Vận động viên đó dù đã qua 40 tuổi nhưng vẫn đang thi đấu đỉnh cao.)" },
+  { kanji: "指図", hiragana: "さしず", hanviet: "CHỈ ĐỒ", meaning: "Hướng dẫn", example: "いちいち他人に指図されたくない。\n(Tôi không muốn bị người khác chỉ trỏ, ra lệnh từng chút một.)" },
+  { kanji: "操縦", hiragana: "そうじゅう", hanviet: "THAO TÚNG", meaning: "Điều khiển, thao tác", example: "彼は大型飛行機を操縦する資格を持っている。\n(Anh ấy có bằng lái điều khiển máy bay cỡ lớn.)" },
+  { kanji: "主食", hiragana: "しゅしょく", hanviet: "CHỦ THỰC", meaning: "Bữa chính", example: "日本人の主食は米である。\n(Lương thực chính của người Nhật là gạo.)" },
+  { kanji: "食物", hiragana: "しょくもつ", hanviet: "THỰC VẬT", meaning: "Đồ ăn", example: "健康のためには、食物繊維を多く摂ることが大切だ。\n(Vì sức khỏe, việc hấp thụ nhiều chất xơ thực phẩm là rất quan trọng.)" },
+  { kanji: "穀物", hiragana: "こくもつ", hanviet: "CỐC VẬT", meaning: "Ngũ cốc", example: "米や麦などの穀物は私たちの生活に欠かせない。\n(Các loại ngũ cốc như gạo hay lúa mạch là không thể thiếu trong cuộc sống của chúng ta.)" },
+  { kanji: "豊作", hiragana: "ほうさく", hanviet: "PHONG TÁC", meaning: "Mùa màng bội thu", example: "今年は天候に恵まれ、米が豊作だった。\n(Năm nay thời tiết thuận lợi nên lúa được mùa bội thu.)" },
+  { kanji: "例年", hiragana: "れいねん", hanviet: "LẼ NIÊN", meaning: "Hàng năm", example: "今年の夏は例年に比べて気温が高い。\n(Mùa hè năm nay nhiệt độ cao hơn so với mọi năm.)" },
+  { kanji: "種", hiragana: "たね", hanviet: "CHỦNG", meaning: "Hạt, ngọn nguồn, kỹ thuật", example: "春になったら庭に花の種をまくつもりだ。\n(Khi mùa xuân đến, tôi dự định sẽ gieo hạt giống hoa trong vườn.)" },
+  { kanji: "とげ", hiragana: "とげ", hanviet: "", meaning: "Gai, giai góc", example: "バラの花を摘もうとして、指にとげが刺さった。\n(Định hái hoa hồng thì tôi bị gai đâm vào ngón tay.)" },
+  { kanji: "毒", hiragana: "どく", hanviet: "ĐỘC", meaning: "Độc, độc địa (tâm hồn)", example: "このキノコには強い毒があるので絶対に食べてはいけない。\n(Loại nấm này có độc tính mạnh nên tuyệt đối không được ăn.)" }
+  { kanji: "くじ", hiragana: "くじ", hanviet: "", meaning: "Rút thăm, xổ số", example: "商店街の福引きでくじを引いたら、一等が当たった。\n(Khi rút thăm trúng thưởng ở khu phố mua sắm, tôi đã trúng giải nhất.)" },
+  { kanji: "桁", hiragana: "けた", hanviet: "HÀNH", meaning: "Chữ số", example: "計算を間違えて、金額の桁が一つずれてしまった。\n(Vì tính toán nhầm nên chữ số của khoản tiền bị lệch đi một hàng.)" },
+  { kanji: "単位", hiragana: "たんい", hanviet: "ĐƠN", meaning: "Đơn vị, tín chỉ, học phần", example: "卒業に必要な単位はすべて取り終えた。\n(Tôi đã lấy xong toàn bộ số tín chỉ cần thiết để tốt nghiệp.)" },
+  { kanji: "一括", hiragana: "いっかつ", hanviet: "NHẤT QUÁT", meaning: "Gộp, cùng lúc", example: "車の購入代金を現金で一括払いした。\n(Tôi đã thanh toán gộp một lần tiền mua xe bằng tiền mặt.)" },
+  { kanji: "固まり", hiragana: "かたまり", hanviet: "CỐ", meaning: "Cục, tầng, miếng", example: "氷の固まりが溶けて水になった。\n(Cục băng tan ra thành nước.)" },
+  { kanji: "丈", hiragana: "たけ", hanviet: "TRƯỢNG", meaning: "Chiều dài, cao, đong đầy, chứa đầy", example: "このスカートは私には少し丈が長すぎる。\n(Chiếc váy này có chiều dài hơi quá dài đối với tôi.)" },
+  { kanji: "欄", hiragana: "らん", hanviet: "LAN", meaning: "Cột", example: "申込書の備考欄に連絡先を記入してください。\n(Hãy điền thông tin liên lạc vào cột ghi chú của đơn đăng ký.)" },
+  { kanji: "隅", hiragana: "すみ", hanviet: "NGUNG", meaning: "Góc", example: "部屋の隅にほこりがたまっている。\n(Bụi đang tích tụ ở góc phòng.)" },
+  { kanji: "縁", hiragana: "ふち", hanviet: "DUYÊN", meaning: "Mép, viền", example: "コップの縁が欠けているので気をつけてください。\n(Mép cốc bị sứt nên hãy cẩn thận nhé.)" },
+  { kanji: "ひび", hiragana: "ひび", hanviet: "", meaning: "Nứt", example: "地震の影響で壁に大きなひびが入った。\n(Do ảnh hưởng của động đất, trên tường xuất hiện một vết nứt lớn.)" },
+  { kanji: "分裂", hiragana: "ぶんれつ", hanviet: "PHÂN LIỆT", meaning: "Phân chia, tách", example: "意見の対立から、その政党は二つに分裂した。\n(Do đối lập quan điểm nên đảng phái chính trị đó đã bị chia rẽ thành hai.)" },
+  { kanji: "振動", hiragana: "しんどう", hanviet: "CHẤN ĐỘNG", meaning: "Chấn động, rung lắc", example: "大型トラックが通るたびに家が振動する。\n(Mỗi lần xe tải lớn chạy qua là ngôi nhà lại rung lắc.)" },
+  { kanji: "沸騰", hiragana: "ふっとう", hanviet: "PHÍ ĐẰNG", meaning: "Sôi, đỉnh điểm", example: "お湯が沸騰したら、火を弱めてください。\n(Khi nước sôi lên thì hãy vặn nhỏ lửa lại.)" },
+  { kanji: "循環", hiragana: "じゅんかん", hanviet: "TUẦN HOÀN", meaning: "Tuần hoàn", example: "適度な運動は血液の循環を良くする。\n(Vận động vừa phải giúp tuần hoàn máu tốt hơn.)" },
+  { kanji: "回収", hiragana: "かいしゅう", hanviet: "HỒI THU", meaning: "Thu hồi", example: "欠陥が見つかったため、メーカーは商品を回収した。\n(Vì phát hiện lỗi nên nhà sản xuất đã thu hồi sản phẩm.)" },
+  { kanji: "獲得", hiragana: "かくとく", hanviet: "HOẠCH ĐẮC", meaning: "Thu thập, giành được", example: "彼女はオリンピックで金メダルを獲得した。\n(Cô ấy đã giành được huy chương vàng tại Thế vận hội.)" },
+  { kanji: "区間", hiragana: "くかん", hanviet: "KHU GIAN", meaning: "Đoạn, khoảng cách, khu vực", example: "工事のため、この区間は通行止めになっている。\n(Vì thi công nên đoạn đường này đang bị cấm lưu thông.)" },
+  { kanji: "施設", hiragana: "しせつ", hanviet: "THI THIẾT", meaning: "Cơ sở, thiết bị", example: "この町には高齢者のための福祉施設が充実している。\n(Thị trấn này có đầy đủ các cơ sở phúc lợi dành cho người cao tuổi.)" },
+  { kanji: "運営", hiragana: "うんえい", hanviet: "VẬN DOANH", meaning: "Quản lý", example: "イベントの運営には多くのボランティアが関わっている。\n(Rất nhiều tình nguyện viên đang tham gia vào việc vận hành sự kiện.)" },
+  { kanji: "面会", hiragana: "めんかい", hanviet: "DIỄN HỘI", meaning: "Gặp gỡ", example: "病院の面会時間は午後8時までです。\n(Thời gian thăm bệnh của bệnh viện là đến 8 giờ tối.)" },
+  { kanji: "返却", hiragana: "へんきゃく", hanviet: "PHẢN KHƯỚC", meaning: "Trả lại, hoàn trả", example: "図書館で借りた本を期限内に返却した。\n(Tôi đã trả lại cuốn sách mượn ở thư viện trong thời hạn quy định.)" },
+  { kanji: "投書", hiragana: "とうしょ", hanviet: "ĐẦU THƯ", meaning: "Thư bạn đọc", example: "新聞の投書欄に自分の意見が掲載された。\n(Ý kiến của tôi đã được đăng trên mục thư bạn đọc của tờ báo.)" },
+  { kanji: "検索", hiragana: "けんさく", hanviet: "SÁCH", meaning: "Tìm kiếm", example: "わからない言葉はインターネットで検索して調べる。\n(Những từ không biết thì tôi tra cứu bằng cách tìm kiếm trên internet.)" },
+  { kanji: "負傷", hiragana: "ふしょう", hanviet: "PHỤ THƯƠNG", meaning: "Bị thương", example: "交通事故で数名の乗客が負傷した。\n(Trong vụ tai nạn giao thông, một vài hành khách đã bị thương.)" },
+  { kanji: "感染", hiragana: "かんせん", hanviet: "CẢM NHIỄM", meaning: "Bị nhiễm, lây nhiễm", example: "手洗いやうがいでウイルスへの感染を予防する。\n(Phòng ngừa lây nhiễm virus bằng cách rửa tay và súc miệng.)" },
+  { kanji: "作用", hiragana: "さよう", hanviet: "TÁC DỤNG", meaning: "Tác dụng, ảnh hưởng", example: "この薬は強い眠気を引き起こす作用がある。\n(Loại thuốc này có tác dụng phụ gây buồn ngủ mạnh.)" },
+  { kanji: "依存", hiragana: "いそん", hanviet: "Ỷ TỒN", meaning: "Phụ thuộc", example: "スマートフォンに依存しすぎる生活を見直したい。\n(Tôi muốn xem xét lại lối sống quá phụ thuộc vào điện thoại thông minh.)" },
+  { kanji: "解消", hiragana: "かいしょう", hanviet: "GIẢI TIÊU", meaning: "Giải trừ, giải quyết", example: "カラオケで大声で歌って、日頃のストレスを解消した。\n(Tôi đã hát thật to ở quán karaoke để giải tỏa căng thẳng thường ngày.)" },
+  { kanji: "促進", hiragana: "そくしん", hanviet: "XÚC TIẾN", meaning: "Xúc tiến, thúc đẩy", example: "政府は地域経済の活性化を促進する政策を打ち出した。\n(Chính phủ đã đưa ra chính sách thúc đẩy sự phát triển của kinh tế địa phương.)" },
+  { kanji: "意向", hiragana: "いこう", hanviet: "Ý HƯỚNG", meaning: "Ý muốn, dự định", example: "進路については、本人の意向を尊重したいと思う。\n(Về định hướng tương lai, tôi muốn tôn trọng ý muốn của chính bản thân em ấy.)" },
+  { kanji: "意図", hiragana: "いと", hanviet: "Ý ĐỒ", meaning: "Mục đích, ý đồ", example: "彼の質問の意図がよくわからなかった。\n(Tôi không hiểu rõ ý đồ trong câu hỏi của anh ấy.)" },
+  { kanji: "向上", hiragana: "こうじょう", hanviet: "HƯỚNG THƯỢNG", meaning: "Cải thiện, cải tiến", example: "社員の意識が向上し、職場の雰囲気が良くなった。\n(Ý thức của nhân viên được nâng cao nên bầu không khí nơi làm việc trở nên tốt hơn.)" },
+  { kanji: "活気", hiragana: "かっき", hanviet: "HOẠT KHÍ", meaning: "Náo nhiệt, hoạt bát, sôi nổi", example: "朝の市場は買い物客で活気にあふれている。\n(Khu chợ buổi sáng tràn ngập sự náo nhiệt bởi khách mua sắm.)" },
+  { kanji: "迫力", hiragana: "はくりょく", hanviet: "BÁCH LỰC", meaning: "Áp lực", example: "映画館の大画面で見るアクションシーンは迫力がある。\n(Cảnh hành động xem trên màn hình lớn ở rạp chiếu phim thật có sức hút mãnh liệt.)" },
+  { kanji: "勝利", hiragana: "しょうり", hanviet: "THẮNG LỢI", meaning: "Chiến thắng", example: "チーム一丸となって戦い、見事に勝利を収めた。\n(Cả đội đã đoàn kết chiến đấu và giành được chiến thắng vẻ vang.)" },
+  { kanji: "適応", hiragana: "てきおう", hanviet: "THÍCH ỨNG", meaning: "Thích ứng", example: "新しい環境に適応するまでには少し時間がかかる。\n(Để thích ứng với môi trường mới thì cần một chút thời gian.)" },
+  { kanji: "調和", hiragana: "ちょうわ", hanviet: "ĐIỀU HÒA", meaning: "Điều hòa, điều tiết", example: "この建物は周囲の自然と美しく調和している。\n(Tòa nhà này hài hòa một cách tuyệt đẹp với thiên nhiên xung quanh.)" },
+  { kanji: "権力", hiragana: "けんりょく", hanviet: "QUYỀN LỰC", meaning: "Quyền lực", example: "一部の政治家に権力が集中するのは危険だ。\n(Việc quyền lực tập trung vào một bộ phận chính trị gia là rất nguy hiểm.)" },
+  { kanji: "権威", hiragana: "けんい", hanviet: "QUYỀN UY", meaning: "Quyền uy", example: "彼は物理学の分野における世界的な権威だ。\n(Ông ấy là một người có uy tín tầm cỡ thế giới trong lĩnh vực vật lý học.)" },
+  { kanji: "圧迫", hiragana: "あっぱく", hanviet: "ÁP BÁCH", meaning: "Áp lực, áp chế, bó chặt", example: "家賃の値上がりが家計を圧迫している。\n(Việc tăng tiền thuê nhà đang gây áp lực lên chi tiêu gia đình.)" },
+  { kanji: "強制", hiragana: "きょうせい", hanviet: "CƯỜNG CHẾ", meaning: "Cưỡng chế, ép buộc", example: "参加は自由であり、決して強制ではありません。\n(Việc tham gia là tự do, tuyệt đối không phải là ép buộc.)" },
+  { kanji: "規制", hiragana: "きせい", hanviet: "QUY CHẾ", meaning: "Quy chế, quy định", example: "環境保護のため、工場の排水に対する規制が厳しくなった。\n(Để bảo vệ môi trường, các quy định đối với nước thải nhà máy đã trở nên khắt khe hơn.)" },
+  { kanji: "拒否", hiragana: "きょひ", hanviet: "CỰ PHỦ", meaning: "Từ chối", example: "労働組合は会社側の提案を断固として拒否した。\n(Công đoàn đã kiên quyết từ chối đề xuất từ phía công ty.)" },
+  { kanji: "対抗", hiragana: "たいこう", hanviet: "ĐỐI KHÁNG", meaning: "Đối thủ, đối kháng", example: "ライバル社に対抗して、新商品の価格を下げた。\n(Để cạnh tranh với công ty đối thủ, chúng tôi đã hạ giá sản phẩm mới.)" },
+  { kanji: "抗議", hiragana: "こうぎ", hanviet: "KHÁNG NGHỊ", meaning: "Kháng nghị, phản đối", example: "市民たちは増税に反対して抗議デモを行った。\n(Người dân đã tổ chức biểu tình phản đối việc tăng thuế.)" },
+  { kanji: "革新", hiragana: "かくしん", hanviet: "CÁCH TÂN", meaning: "Cải cách", example: "技術革新によって私たちの生活は大きく変わった。\n(Nhờ sự đổi mới công nghệ, cuộc sống của chúng ta đã thay đổi lớn.)" },
+  { kanji: "原則", hiragana: "げんそく", hanviet: "NGUYÊN TẮC", meaning: "Nguyên tắc", example: "この施設は原則として会員以外は利用できない。\n(Về nguyên tắc, cơ sở này không cho phép người ngoài hội viên sử dụng.)" },
+  { kanji: "経過", hiragana: "けいか", hanviet: "KINH QUÁ/QUA", meaning: "Trải qua", example: "手術後の経過は順調で、来週には退院できるそうだ。\n(Diễn biến sau ca phẫu thuật rất thuận lợi, nghe nói tuần sau có thể xuất viện.)" },
+  { kanji: "中継", hiragana: "ちゅうけい", hanviet: "TRUNG KẾ", meaning: "Truyền hình", example: "ワールドカップの決勝戦がテレビで生中継された。\n(Trận chung kết World Cup đã được truyền hình trực tiếp trên tivi.)" },
+  { kanji: "規模", hiragana: "きぼ", hanviet: "QUY MÔ", meaning: "Quy mô", example: "来月、大規模な防災訓練が実施される予定だ。\n(Tháng tới, một cuộc diễn tập phòng chống thiên tai quy mô lớn dự kiến sẽ được thực hiện.)" },
+  { kanji: "こする", hiragana: "こする", hanviet: "", meaning: "Chà xát, cọ rửa", example: "眠いからといって、目を強くこすってはいけない。\n(Dù buồn ngủ cũng không được dụi mắt mạnh.)" },
+  { kanji: "さする", hiragana: "さする", hanviet: "", meaning: "Chà, xoa", example: "転んで痛がる子供の背中を優しくさすってあげた。\n(Tôi nhẹ nhàng xoa lưng cho đứa trẻ đang kêu đau vì bị ngã.)" },
+  { kanji: "なでる", hiragana: "なでる", hanviet: "", meaning: "Xoa, sờ", example: "犬の頭をなでると、嬉しそうにしっぽを振った。\n(Khi tôi xoa đầu chú chó, nó vẫy đuôi trông rất vui sướng.)" },
+  { kanji: "いじる", hiragana: "いじる", hanviet: "", meaning: "Nghịch, chơi", example: "授業中に机の下でスマホをいじってはいけない。\n(Trong giờ học không được nghịch điện thoại dưới gầm bàn.)" },
+  { kanji: "やっつける", hiragana: "やっつける", hanviet: "", meaning: "Ào ào tấn công, kết liễu, tiêu diệt", example: "山積みになっていた仕事を今日中に全部やっつけた。\n(Tôi đã giải quyết xong toàn bộ đống công việc chất như núi ngay trong hôm nay.)" },
+  { kanji: "励む", hiragana: "はげむ", hanviet: "LỄ", meaning: "Nỗ lực, cố gắng, phấn đấu", example: "合格を目指して、毎日一生懸命に勉強に励んでいる。\n(Hướng tới mục tiêu đỗ đạt, mỗi ngày tôi đều chăm chỉ nỗ lực học tập.)" },
+  { kanji: "捉える", hiragana: "とらえる", hanviet: "TRÓC", meaning: "Năm giữ, chộp lấy", example: "カメラマンは鳥が飛び立つ瞬間の姿を鮮明に捉えた。\n(Nhiếp ảnh gia đã bắt trọn khoảnh khắc sắc nét lúc chú chim cất cánh bay lên.)" },
+  { kanji: "捕らえる", hiragana: "とらえる", hanviet: "BỘ", meaning: "Bắt giữ", example: "警察は逃走していた犯人をついに捕らえた。\n(Cảnh sát cuối cùng đã bắt giữ được tên tội phạm đang lẩn trốn.)" },
+  { kanji: "かばう", hiragana: "かばう", hanviet: "", meaning: "Bao phủ che chở", example: "彼は友達の失敗をかばって、自分が怒られた。\n(Cậu ấy bao che cho lỗi lầm của bạn nên tự mình bị mắng.)" },
+  { kanji: "からかう", hiragana: "からかう", hanviet: "", meaning: "Trêu chọc", example: "妹をからかって泣かせてしまい、母に叱られた。\n(Vì trêu chọc làm em gái khóc nên tôi đã bị mẹ mắng.)" },
+  { kanji: "襲う", hiragana: "おそう", hanviet: "TẬP", meaning: "Tấn công, nhắm vào", example: "昨夜、大型の台風がこの地域を襲った。\n(Đêm qua, một cơn bão lớn đã đổ bộ tấn công khu vực này.)" },
+  { kanji: "挙がる", hiragana: "あがる", hanviet: "CỬ", meaning: "Bị tóm, bị bắt, được đề cử", example: "次の市長選挙の候補者として、彼の名前が挙がっている。\n(Tên của ông ấy đang được đề cử làm ứng cử viên cho cuộc bầu cử thị trưởng tới.)" },
+  { kanji: "挙げる", hiragana: "あげる", hanviet: "CỬ", meaning: "Nâng, đưa (ví dụ), ca ngợi, tổ chức", example: "具体的な例を挙げて説明すると、相手にも伝わりやすい。\n(Nếu đưa ra ví dụ cụ thể để giải thích thì đối phương cũng dễ hiểu hơn.)" },
+  { kanji: "雇う", hiragana: "やとう", hanviet: "CỐ", meaning: "Thuê, tuyển dụng", example: "店が忙しくなってきたので、新しいアルバイトを雇うことにした。\n(Vì cửa hàng trở nên bận rộn hơn nên tôi quyết định thuê thêm nhân viên làm thêm mới.)" },
+  { kanji: "養う", hiragana: "やしなう", hanviet: "DƯỠNG", meaning: "Nuôi dưỡng, nuôi nấng", example: "彼は一人で働きながら、三人の子供を養っている。\n(Anh ấy vừa làm việc một mình vừa nuôi nấng ba đứa con.)" },
+  { kanji: "交わる", hiragana: "まじわる", hanviet: "GIAO", meaning: "Giao nhau, kết giao", example: "二つの道路が交わる交差点で事故が起きた。\n(Tai nạn đã xảy ra tại ngã tư nơi hai con đường giao nhau.)" },
+  { kanji: "交える", hiragana: "まじえる", hanviet: "GIAO", meaning: "Bao gồm, trộn lẫn, kết hợp, trao đổi", example: "両国の代表は、時折冗談を交えながら和やかに話し合った。\n(Đại diện hai nước đã thảo luận vui vẻ, thỉnh thoảng xen lẫn những câu nói đùa.)" },
+  { kanji: "よこす", hiragana: "よこす", hanviet: "", meaning: "Gọi điện, Chuyển đến, gửi đến, cử đi", example: "息子は大学に入ってから、一度も連絡をよこさない。\n(Con trai tôi từ khi vào đại học đến giờ chẳng hề gửi một tin tức liên lạc nào.)" },
+  { kanji: "焦る", hiragana: "あせる", hanviet: "TIÊU", meaning: "Vội, sốt ruột, lo lắng", example: "約束の時間に遅れそうで、とても焦った。\n(Vì sắp trễ giờ hẹn nên tôi đã vô cùng sốt ruột.)" },
+  { kanji: "せかす", hiragana: "せかす", hanviet: "", meaning: "Hối thúc, thúc dục", example: "そんなに出発をせかさないで、もう少し待ってください。\n(Đừng hối thúc khởi hành như vậy, hãy đợi thêm một chút nữa đi.)" },
+  { kanji: "耐える", hiragana: "たえる", hanviet: "NẠI", meaning: "Chịu đựng", example: "どんなに辛いことがあっても、歯を食いしばって耐えるしかない。\n(Dù có chuyện gì đau khổ đi nữa thì cũng chỉ còn cách cắn răng chịu đựng thôi.)" },
+  { kanji: "むっとする", hiragana: "むっとする", hanviet: "", meaning: "Buồn rầu, sưng sỉa", example: "失礼なことを言われて、思わずむっとした。\n(Vì bị nói những lời thất lễ nên tôi bất giác cảm thấy bực bội.)" },
+  { kanji: "ぞっとする", hiragana: "ぞっとする", hanviet: "", meaning: "Ghê rợn, rùng mình, sởn gai ốc", example: "あと少しで車にひかれるところだったと考えると、ぞっとする。\n(Nghĩ lại việc chỉ chút nữa là bị xe cán phải, tôi thấy rùng mình ớn lạnh.)" },
+  { kanji: "ぎょっとする", hiragana: "ぎょっとする", hanviet: "", meaning: "Kinh ngạc, giật mình", example: "暗い夜道で突然肩を叩かれ、ぎょっとした。\n(Đang đi trên đường đêm tối thì bất ngờ bị vỗ vai làm tôi giật mình kinh hãi.)" },
+  { kanji: "狂う", hiragana: "くるう", hanviet: "CUỒNG", meaning: "Điên, khùng, mất trí", example: "台風のせいで、旅行のスケジュールがすっかり狂ってしまった。\n(Vì cơn bão mà lịch trình chuyến du lịch đã bị đảo lộn hoàn toàn.)" },
+  { kanji: "照れる", hiragana: "てれる", hanviet: "CHIẾU", meaning: "Ngượng ngùng, lúng túng", example: "みんなの前で褒められて、彼は照れくさそうに笑った。\n(Được khen ngợi trước mặt mọi người, anh ấy cười vẻ ngượng ngùng.)" },
+  { kanji: "省みる", hiragana: "かえりみる", hanviet: "TỈNH", meaning: "Nhìn lại, hồi tưởng, xem lại", example: "自分の過去の行いを深く省みて、反省した。\n(Tôi nhìn lại sâu sắc hành vi trong quá khứ của bản thân và tự kiểm điểm.)" },
+  { kanji: "顧みる", hiragana: "かえりみる", hanviet: "CỐ", meaning: "Quay lại, nhìn lại, xem xét", example: "彼は家族のことも顧みず、仕事に没頭していた。\n(Ông ấy chẳng màng đến cả chuyện gia đình mà chỉ mải mê vùi đầu vào công việc.)" },
+  { kanji: "心がける", hiragana: "こころがける", hanviet: "TÂM", meaning: "Cố gắng", example: "普段から早寝早起きを心がけるようにしている。\n(Bình thường tôi luôn cố gắng giữ thói quen ngủ sớm dậy sớm.)" },
+  { kanji: "試みる", hiragana: "こころみる", hanviet: "THÍ", meaning: "Cố gắng, thử", example: "新しい治療法を試みたが、期待したほどの効果はなかった。\n(Đã thử phương pháp điều trị mới nhưng không đạt được hiệu quả như kỳ vọng.)" },
+  { kanji: "案じる", hiragana: "あんじる", hanviet: "ÁN", meaning: "Cân nhắc, lo lắng", example: "遠く離れた場所で暮らす両親の健康を案じている。\n(Tôi luôn lo lắng cho sức khỏe của bố mẹ đang sống ở nơi phương xa.)" },
+  { kanji: "染みる", hiragana: "しみる", hanviet: "NHIỄM", meaning: "Thấm, ngấm, nhiễm", example: "転んで擦りむいた傷口に、消毒液がしみて痛い。\n(Thuốc sát trùng thấm vào vết thương bị trầy xước do ngã làm tôi thấy xót đau.)" },
+  { kanji: "にじむ", hiragana: "にじる", hanviet: "", meaning: "Thấm, rỉ, nhòe, ố", example: "雨に濡れて、ノートのインクがにじんでしまった。\n(Vì bị ướt mưa nên mực trên cuốn vở đã bị nhòe hết.)" },
+  { kanji: "ぼやける", hiragana: "ぼやける", hanviet: "", meaning: "Mờ đi, nhạt đi, mờ, nhạt", example: "眼鏡を外すと、遠くの景色がぼやけて見える。\n(Khi tháo kính ra, phong cảnh ở đằng xa trông mờ nhạt đi.)" },
+  { kanji: "弱る", hiragana: "よわる", hanviet: "NHƯỢC", meaning: "Yếu đi, suy nhược", example: "夏バテで食欲がなくなり、すっかり体が弱ってしまった。\n(Vì kiệt sức do nắng nóng nên tôi mất cảm giác thèm ăn, cơ thể suy nhược hẳn đi.)" },
+  { kanji: "老ける", hiragana: "ふける", hanviet: "LÃO", meaning: "Già đi, có tuổi già", example: "久しぶりに会った友人は、以前より少し老けたように見えた。\n(Người bạn lâu ngày mới gặp lại trông có vẻ già đi một chút so với trước đây.)" },
+  { kanji: "凍える", hiragana: "こごえる", hanviet: "ĐÔNG", meaning: "Đóng băng", example: "真冬の寒さで、手足が凍えそうに冷たい。\n(Vì cái lạnh giữa mùa đông nên tay chân lạnh cóng như sắp đóng băng.)" },
+  { kanji: "かなう", hiragana: "かなう", hanviet: "", meaning: "Thành hiện thực", example: "長年抱き続けていた夢がついにかなった。\n(Giấc mơ ấp ủ suốt bao năm cuối cùng đã trở thành hiện thực.)" },
+  { kanji: "かなえる", hiragana: "かなえる", hanviet: "", meaning: "Hiện thực, thành hiện thực", example: "自分の力で夢をかなえるために、毎日努力している。\n(Để tự tay biến giấc mơ thành hiện thực, mỗi ngày tôi đều nỗ lực.)" },
+  { kanji: "懸ける / 賭ける", hiragana: "かける", hanviet: "HUYỀN ĐỔ", meaning: "Cá độ, đặt cược", example: "選手たちはこの一戦にすべてを懸けて戦っている。\n(Các vận động viên đang chiến đấu với tất cả tâm huyết đặt cược vào trận đấu này.)" },
+  { kanji: "よす", hiragana: "よす", hanviet: "", meaning: "Từ chối, từ bỏ", example: "雨が降りそうだから、今日のハイキングはよそう。\n(Vì trời có vẻ sắp mưa nên buổi đi bộ leo núi hôm nay chúng ta hãy hủy bỏ thôi.)" },
+  { kanji: "交わす", hiragana: "かわす", hanviet: "GIAO", meaning: "Trao đổi", example: "朝の通勤途中に、近所の人と挨拶を交わした。\n(Trên đường đi làm buổi sáng, tôi đã trao đổi lời chào với người hàng xóm.)" },
+  { kanji: "にぎわう", hiragana: "にぎわう", hanviet: "", meaning: "Sôi nổi, náo nhiệt, sống động, huyên náo, đông đúc", example: "週末のショッピングモールは家族連れでにぎわっている。\n(Trung tâm mua sắm vào cuối tuần đông đúc nhộn nhịp các gia đình.)" },
+  { kanji: "受け入れる", hiragana: "うけいれる", hanviet: "THỤ NHẬP", meaning: "Chấp nhận, đồng ý", example: "相手の意見や文化の違いを素直に受け入れることが大切だ。\n(Việc cởi mở chấp nhận ý kiến của đối phương và sự khác biệt văn hóa là rất quan trọng.)" },
+  { kanji: "頑丈な", hiragana: "がんじょうな", hanviet: "NGOAN TRƯỢNG", meaning: "Chắc chắn, mạnh mẽ", example: "この机は頑丈な作りなので、重いものを乗せても大丈夫だ。\n(Chiếc bàn này được làm rất chắc chắn nên có đặt đồ nặng lên cũng không sao.)" },
+  { kanji: "柔軟な", hiragana: "じゅうなんな", hanviet: "NHU NHUYỄN", meaning: "Mềm dẻo, linh hoạt", example: "変化の激しい時代には、柔軟な思考力が求められる。\n(Trong thời đại biến đổi nhanh chóng, người ta đòi hỏi khả năng tư duy linh hoạt.)" },
+  { kanji: "平らな", hiragana: "たいらな", hanviet: "BÌNH", meaning: "Bằng phẳng", example: "テントを張るために、できるだけ平らな場所を探した。\n(Để dựng lều, tôi đã tìm một chỗ bằng phẳng nhất có thể.)" },
+  { kanji: "平行な", hiragana: "へいこうな", hanviet: "BÌNH HÀNH", meaning: "Song song", example: "この二本の直線はどこまで行っても平行で交わらない。\n(Hai đường thẳng này dù kéo dài đến đâu cũng song song và không giao nhau.)" },
+  { kanji: "手近な", hiragana: "てぢかな", hanviet: "THỦ CẬN", meaning: "Có sắn, quen thuộc, gần", example: "まずは手近なところから片付けを始めることにしよう。\n(Trước tiên hãy bắt đầu dọn dẹp từ những chỗ gần tay nhất nào.)" },
+  { kanji: "渋い", hiragana: "しぶい", hanviet: "SÁP", meaning: "Chát, đắng", example: "この柿はまだ熟していないので、食べるととても渋い。\n(Quả hồng này vẫn chưa chín nên khi ăn vào rất chát.)" },
+  { kanji: "香ばしい", hiragana: "こうばしい", hanviet: "HƯƠNG", meaning: "Thơm, có mùi", example: "パン屋の前を通ると、焼きたての香ばしい匂いがしてくる。\n(Khi đi qua trước tiệm bánh mì, mùi thơm phức của bánh mới nướng tỏa ra.)" },
+  { kanji: "華やかな", hiragana: "はなやかな", hanviet: "HOA", meaning: "Lộng lẫy, tươi thắm", example: "パーティー会場は華やかなドレスを着た人々であふれていた。\n(Hội trường bữa tiệc tràn ngập những người mặc trang phục lộng lẫy.)" },
+  { kanji: "慶大な", hiragana: "せいだいな", hanviet: "KHÁNH ĐẠI", meaning: "Hùng vĩ, hoành tráng, to lớn", example: "卒業式では、盛大な拍手とともに卒業生が送り出された。\n(Tại lễ tốt nghiệp, các học sinh tốt nghiệp được tiễn đưa cùng những tràng pháo tay hoành tráng.)" },
+  { kanji: "鮮やかな", hiragana: "あざやかな", hanviet: "TIÊN", meaning: "Sống động, tươi thắm", example: "秋になると、山の木々が鮮やかな赤や黄色に染まる。\n(Khi mùa thu đến, cây cối trên núi nhuộm sắc đỏ và vàng rực rỡ.)" },
+  { kanji: "勇敢な", hiragana: "ゆうかんな", hanviet: "DŨNG CẢM", meaning: "Dũng cảm", example: "消防士たちは燃え盛る建物の中に勇敢に飛び込んでいった。\n(Các lính cứu hỏa đã dũng cảm lao vào bên trong tòa nhà đang bốc cháy dữ dội.)" },
+  { kanji: "無口な", hiragana: "むくちな", hanviet: "VÔ KHẨU", meaning: "Ít nói", example: "彼は普段は無口な人だが、お酒を飲むとよく喋るようになる。\n(Anh ấy bình thường là người ít nói, nhưng hễ uống rượu vào là lại nói rất nhiều.)" },
+  { kanji: "利口な", hiragana: "りこうな", hanviet: "LỢI KHẨU", meaning: "Khéo nói", example: "うちの犬はとても利口で、一度教えた芸はすぐに覚える。\n(Chú chó nhà tôi rất thông minh khôn khéo, trò gì dạy một lần là nhớ ngay.)" },
+  { kanji: "愚かな", hiragana: "おろかな", hanviet: "NGU", meaning: "Ngốc", example: "目先の利益にとらわれて信用を失うのは愚かなことだ。\n(Bị cuốn vào lợi ích trước mắt mà đánh mất uy tín là một việc ngu ngốc.)" },
+  { kanji: "臆病な", hiragana: "おくびょうな", hanviet: "ỨC BỆNH", meaning: "Nhút nhát, sợ sệt", example: "私は臆病な性格なので、お化け屋敷には絶対に入れない。\n(Vì tôi có tính cách nhút nhát nên tuyệt đối không thể vào nhà ma được.)" },
+  { kanji: "幼稚な", hiragana: "ようちな", hanviet: "ẤU TRĨ", meaning: "Ấu trí, trẻ con", example: "大人になってもそんな幼稚な喧嘩をするのは恥ずかしい。\n(Đã trưởng thành rồi mà vẫn cãi nhau kiểu trẻ con như thế thì thật đáng xấu hổ.)" },
+  { kanji: "未熟な", hiragana: "みじゅうくな", hanviet: "VỊ THỤC", meaning: "Chưa trưởng thành, non nớt", example: "私はまだ経験が未熟なので、先輩から学ぶことが多い。\n(Tôi vẫn còn non nớt kinh nghiệm nên có nhiều điều phải học hỏi từ các anh chị đi trước.)" },
+  { kanji: "貧弱な", hiragana: "ひんじゃくな", hanviet: "BẦN NHƯỢC", meaning: "Nghèo nà", example: "食事の栄養が偏っていると、貧弱な体になってしまう。\n(Nếu dinh dưỡng bữa ăn bị mất cân đối thì cơ thể sẽ trở nên gầy yếu, thiếu sức sống.)" },
+  { kanji: "哀れな", hiragana: "あわれな", hanviet: "AI", meaning: "Đáng thương, tội nghiệp", example: "雨の中で震えている子犬を見て、哀れな気持ちになった。\n(Nhìn chú chó con đang run rẩy dưới mưa, lòng tôi trào dâng cảm giác thương xót.)" },
+  { kanji: "生意気な", hiragana: "なまいきな", hanviet: "SINH Ý KHÍ", meaning: "Kiêu căng, nóng tính, xấc xược", example: "新人のくせに上司に対して生意気な口をきいてはいけない。\n(Dù chỉ là người mới mà lại ăn nói xấc xược với cấp trên là không được.)" },
+  { kanji: "厚かましい", hiragana: "あつかましい", hanviet: "HẬU", meaning: "Mặt dày", example: "初対面なのにいきなりお金を貸してくれとは、本当に厚かましい人だ。\n(Mới gặp lần đầu mà đột nhiên bảo cho vay tiền, đúng là kẻ mặt dày thật sự.)" },
+  { kanji: "乱暴な", hiragana: "らんぼうな", hanviet: "LOẠN BẠO", meaning: "Hung bạo, nổi loạn, thô lỗ", example: "そんなに乱暴な運転をしていたら、いつか事故を起こすよ。\n(Nếu cứ lái xe thô bạo như thế thì có ngày sẽ gây ra tai nạn đấy.)" },
+  { kanji: "利己的な", hiragana: "りこてきな", hanviet: "LỢI KỈ ĐÍCH", meaning: "Ích kỷ", example: "自分のことしか考えない利己的な態度は周りから嫌われる。\n(Thái độ ích kỷ chỉ nghĩ cho bản thân sẽ bị mọi người xung quanh ghét bỏ.)" },
+  { kanji: "傲慢な", hiragana: "ごうまんな", hanviet: "NGẠO MẠN", meaning: "Ngạo mạn, kiêu ngạo", example: "少し成功したからといって、傲慢な態度をとるべきではない。\n(Dù có thành công một chút đi nữa thì cũng không nên tỏ thái độ kiêu ngạo.)" },
+  { kanji: "卑怯な", hiragana: "ひきょうな", hanviet: "TI", meaning: "Bần tiện, gian xảo", example: "自分のミスを他人のせいにするなんて、本当に卑怯なやり方だ。\n(Đổ lỗi lầm của bản thân cho người khác, đúng là cách làm hèn hạ gian xảo.)" },
+  { kanji: "無茶な", hiragana: "むちゃな", hanviet: "VÔ TRÀ", meaning: "Liều lĩnh, nguy hiểm", example: "寝ないで三日間も働き続けるなんて、無茶なことはやめてください。\n(Làm việc liên tục suốt ba ngày không ngủ, hãy dừng ngay việc liều lĩnh đó lại đi.)" },
+  { kanji: "めちゃくちゃな", hiragana: "めちゃくちゃな", hanviet: "", meaning: "Lộn xộn, bừa bãi", example: "台風が過ぎ去った後、庭の木々がめちゃくちゃに倒れていた。\n(Sau khi cơn bão đi qua, cây cối trong vườn đổ ngổn ngang lộn xộn.)" },
+  { kanji: "やかましい", hiragana: "やかましい", hanviet: "", meaning: "Ầm ĩ, phiền hà", example: "隣の部屋の工事の音がやかましくて、全然勉強に集中できない。\n(Tiếng thi công ở phòng bên cạnh ồn ào ầm ĩ nên tôi chẳng thể tập trung học bài được.)" },
+  { kanji: "大胆な", hiragana: "だいたんな", hanviet: "ĐẠI ĐẢM", meaning: "Gan dạ", example: "彼女は長年伸ばしていたロングヘアを大胆にショートカットにした。\n(Cô ấy đã táo bạo cắt phăng mái tóc dài nuôi suốt nhiều năm thành tóc ngắn.)" },
+  { kanji: "軽快な", hiragana: "けいかいな", hanviet: "KHINH KHOÁI", meaning: "Nhịp nhàng", example: "春の朝、軽快な音楽を聴きながらジョギングをするのが好きだ。\n(Vào buổi sáng mùa xuân, tôi thích vừa chạy bộ vừa nghe những bản nhạc nhịp nhàng tươi vui.)" },
+  { kanji: "窮屈な", hiragana: "きゅうくつな", hanviet: "CÙNG KHUẤT", meaning: "Chật, gò bó", example: "スーツにネクタイを締めるのは、慣れないと少し窮屈に感じる。\n(Việc mặc vest thắt cà vạt nếu chưa quen sẽ cảm thấy hơi gò bó chật chội.)" },
+  { kanji: "忠実な", hiragana: "ちゅうじつな", hanviet: "TRUNG THỰC", meaning: "Trung thành", example: "この映画は原作のストーリーに非常に忠実に作られている。\n(Bộ phim này được dựng lên vô cùng trung thành với cốt truyện nguyên tác.)" },
+  { kanji: "あやふやな", hiragana: "あやふやな", hanviet: "", meaning: "Không rõ ràng, mập mờ", example: "記憶があやふやなので、正確な日時を思い出すことができない。\n(Vì ký ức mập mờ không rõ ràng nên tôi không thể nhớ ra ngày giờ chính xác.)" },
+  { kanji: "残酷な", hiragana: "ざんこくな", hanviet: "TÀN KHỐC", meaning: "Độc ác, nhẫn tâm", example: "動物を虐待するような残酷な行為は決して許されない。\n(Những hành vi tàn nhẫn như ngược đãi động vật tuyệt đối không thể tha thứ.)" },
+  { kanji: "悲惨な", hiragana: "ひさんな", hanviet: "BI THẢM", meaning: "Bi thảm", example: "戦争がもたらす悲惨な現実を忘れてはならない。\n(Chúng ta không được phép quên đi hiện thực bi thảm mà chiến tranh mang lại.)" },
+  { kanji: "情けない", hiragana: "なさけない", hanviet: "TÌNH", meaning: "Đáng thương, thảm hại, không có sự cảm thông", example: "こんな簡単な問題も解けないなんて、自分自身が情けない。\n(Ngay cả bài toán đơn giản thế này cũng không giải được, tôi thấy bản thân mình thật thảm hại.)" },
+  { kanji: "根強い", hiragana: "ねづよい", hanviet: "CĂN CƯỜNG", meaning: "Bén rễ", example: "この地域には古い迷信が今でも根強く残っている。\n(Ở khu vực này, những quan niệm mê tín cũ kỹ đến nay vẫn ăn sâu bám rễ.)" },
+  { kanji: "密接な", hiragana: "みっせつな", hanviet: "MẬT TIẾP", meaning: "Mật thiết", example: "経済と政治は互いに密接な関係を持っている。\n(Kinh tế và chính trị có mối quan hệ mật thiết lẫn nhau.)" },
+  { kanji: "寛大な", hiragana: "かんだいな", hanviet: "KHOAN ĐẠI", meaning: "Đại lượng, dễ rãi, rộng rãi", example: "社長は部下の小さな失敗に対して、いつも寛大な心で許してくれる。\n(Giám đốc luôn bao dung tha thứ cho những lỗi lầm nhỏ của cấp dưới bằng tấm lòng rộng lượng.)" },
+  { kanji: "ふさわしい", hiragana: "ふさわしい", hanviet: "", meaning: "Phù hợp, thích hợp", example: "TPOに合わせて、その場にふさわしい服装を選ぶことが大切だ。\n(Việc lựa chọn trang phục phù hợp với hoàn cảnh tùy theo thời gian, địa điểm và tình huống là rất quan trọng.)" },
+  { kanji: "内心", hiragana: "ないしん", hanviet: "NỘI TÂM", meaning: "Nội tâm, đáy lòng", example: "平気な顔をしていたが、内心ではとても緊張していた。\n(Tuy tỏ vẻ bình thản nhưng trong thâm tâm tôi đang vô cùng căng thẳng.)" },
+  { kanji: "やる気", hiragana: "やるき", hanviet: "KHÍ", meaning: "Động lực, đam mê", example: "先生に褒められたことで、勉強に対するやる気が湧いてきた。\n(Nhờ được thầy giáo khen ngợi mà động lực học tập trong tôi đã trỗi dậy.)" },
+  { kanji: "優越感", hiragana: "ゆうえつかん", hanviet: "ƯU VIỆT CẢM", meaning: "Ưu việt, nắm ưu thế", example: "他人を見下して優越感に浸るのは良くないことだ。\n(Việc coi thường người khác để đắm chìm trong cảm giác tự cao ưu việt là điều không tốt.)" },
+  { kanji: "誇り", hiragana: "ほこり", hanviet: "KHOA", meaning: "Tự hào, kiêu hãnh", example: "日本の伝統文化に深い誇りを持っている。\n(Tôi mang niềm tự hào sâu sắc về văn hóa truyền thống của Nhật Bản.)" },
+  { kanji: "決断", hiragana: "けつだん", hanviet: "QUYẾT ĐOẠN/ĐOÁN", meaning: "Quyết định, quyết đoán", example: "会社を辞めて独立するという大きな決断を下した。\n(Tôi đã đưa ra quyết định lớn là nghỉ việc ở công ty để ra làm riêng.)" },
+  { kanji: "苦心", hiragana: "くしん", hanviet: "KHỔ TÂM", meaning: "Khó nhọc, lao tâm khổ tứ", example: "この料理の味を再現するために、シェフは何年も苦心したそうだ。\n(Nghe nói để tái hiện hương vị của món ăn này, đầu bếp đã phải lao tâm khổ tứ suốt nhiều năm.)" },
+  { kanji: "嫉妬", hiragana: "しっと", hanviet: "TẬT ĐỐ", meaning: "Ghen tỵ", example: "友人の成功を素直に喜べず、少し嫉妬してしまった。\n(Tôi không thể vui mừng một cách cởi mở trước thành công của bạn mà lại nảy sinh chút ghen tỵ.)" },
+  { kanji: "絶望", hiragana: "ぜつぼう", hanviet: "TUYỆT VỌNG", meaning: "Tuyệt vọng", example: "どんなに苦しい状況でも、決して絶望してはいけない。\n(Dù ở trong hoàn cảnh khốn khổ đến đâu cũng tuyệt đối không được tuyệt vọng.)" },
+  { kanji: "通関", hiragana: "つうかん", hanviet: "THÔNG QUAN", meaning: "Sự thông quan", example: "輸入した商品の通関手続きに予想以上の時間がかかっている。\n(Thủ tục thông quan của hàng hóa nhập khẩu đang mất nhiều thời gian hơn dự kiến.)" },
+  { kanji: "先入観", hiragana: "せんにゅうかん", hanviet: "TIÊN NHẬP QUAN", meaning: "Thành kiến", example: "先入観を持たずに、まずは自分の目で確かめることが大切だ。\n(Điều quan trọng là không mang định kiến sẵn mà trước tiên hãy tự mình kiểm chứng bằng mắt.)" },
+  { kanji: "過ち", hiragana: "あやまち", hanviet: "QUÁ/QUA", meaning: "Lỗi lầm", example: "過去の過ちを認めて、同じ失敗を繰り返さないように努力する。\n(Thừa nhận lỗi lầm trong quá khứ và nỗ lực để không lặp lại sai lầm tương tự.)" },
+  { kanji: "欲", hiragana: "よく", hanviet: "DỤC", meaning: "Mong muốn, tham lam", example: "人間は欲が深い生き物だから、満足することを知らない。\n(Con người là sinh vật có lòng tham sâu đáy nên chẳng bao giờ biết thế nào là đủ.)" },
+  { kanji: "恥", hiragana: "はじ", hanviet: "SỈ", meaning: "Xấu hổ", example: "人前で大声で叱られて、とても恥をかいた。\n(Bị mắng lớn tiếng trước mặt mọi người khiến tôi vô cùng xấu hổ mất mặt.)" },
+  { kanji: "罰", hiragana: "ばつ", hanviet: "PHẠT", meaning: "Phạt", example: "ルールを破ったのだから、それなりの罰を受けるのは当然だ。\n(Vì đã phá vỡ quy tắc nên việc phải chịu hình phạt tương xứng là điều đương nhiên.)" },
+  { kanji: "念", hiragana: "ねん", hanviet: "NIỆM", meaning: "Chú ý, tâm niệm", example: "間違いがないか、念のために書類をもう一度確認した。\n(Để tránh sai sót, tôi đã kiểm tra lại tài liệu thêm một lần nữa cho chắc ăn.)" },
+  { kanji: "本音", hiragana: "ほんね", hanviet: "BẢN ÂM", meaning: "Ý định thực sự, động cơ", example: "建前ではなく、君の本当の本音を聞かせてほしい。\n(Không phải lời nói xã giao bề ngoài, tôi muốn được nghe tiếng lòng thực sự của cậu.)" },
+  { kanji: "弁解", hiragana: "べんかい", hanviet: "BIỆN GIẢI", meaning: "Bào chữa, biện giải", example: "遅刻した理由をいくら弁解しても、上司は納得してくれなかった。\n(Dù có biện minh lý do đi muộn thế nào đi nữa thì cấp trên cũng không chấp nhận.)" },
+  { kanji: "沈黙", hiragana: "ちんもく", hanviet: "TRẦM MẶC", meaning: "Yên lặng, Im lặng", example: "彼の突然の発言に、会議室はしばらく沈黙に包まれた。\n(Trước phát ngôn đột ngột của anh ấy, phòng họp chìm trong sự im lặng một lúc lâu.)" },
+  { kanji: "発育", hiragana: "はついく", hanviet: "PHÁT DỤC", meaning: "Trưởng thành, phát triển", example: "子供の健やかな発育には、十分な睡眠と栄養が欠かせない。\n(Để trẻ phát triển khỏe mạnh, giấc ngủ đầy đủ và dinh dưỡng là không thể thiếu.)" },
+  { kanji: "発足", hiragana: "ほっそく", hanviet: "PHÁT TÚC", meaning: "Thành lập, khởi động", example: "来月から新しいプロジェクトチームが正式に発足する。\n(Từ tháng tới, đội dự án mới sẽ chính thức được thành lập.)" },
+  { kanji: "確信", hiragana: "かくしん", hanviet: "XÁC TÍN", meaning: "Tin tưởng, đảm bảo", example: "彼の話を聞いて、私の考えが正しいと確信した。\n(Nghe câu chuyện của anh ấy, tôi tin chắc rằng suy nghĩ của mình là đúng.)" },
+  { kanji: "確定", hiragana: "かくてい", hanviet: "XÁC ĐỊNH", meaning: "Xác định, quyết định", example: "来月の出張の日程がようやく確定した。\n(Lịch trình chuyến công tác tháng tới cuối cùng cũng đã được ấn định.)" },
+  { kanji: "確保", hiragana: "かくほ", hanviet: "XÁC BẢO", meaning: "Bảo hành, bảo đảm", example: "災害時に備えて、飲料水や食料を確保しておく必要がある。\n(Để đề phòng khi có thiên tai, cần phải đảm bảo dự trữ sẵn nước uống và lương thực.)" },
+  { kanji: "確立", hiragana: "かくりつ", hanviet: "XÁC LẬP", meaning: "Xác lập", example: "彼女は独自の研究スタイルを確立し、多くの成果を上げた。\n(Cô ấy đã xác lập phong cách nghiên cứu độc đáo của riêng mình và đạt được nhiều thành quả.)" },
+  { kanji: "反応", hiragana: "はんのう", hanviet: "PHẢN ỨNG", meaning: "Phản ứng, hồi đáp", example: "新製品に対する消費者の反応は予想以上に良かった。\n(Phản ứng của người tiêu dùng đối với sản phẩm mới tốt hơn dự kiến.)" },
+  { kanji: "反射", hiragana: "はんしゃ", hanviet: "PHẢN XẠ", meaning: "Phản xạ, đối chiếu", example: "湖の水面に周囲の山々が美しく反射している。\n(Những ngọn núi xung quanh phản chiếu tuyệt đẹp trên mặt nước hồ.)" },
+  { kanji: "反発", hiragana: "はんぱつ", hanviet: "PHẢN PHÁT", meaning: "Phản đối, phản kháng", example: "会社側の急な方針変更に、社員たちから強い反発が起きた。\n(Trước sự thay đổi phương châm đột ngột từ phía công ty, sự phản kháng mạnh mẽ đã nổ ra từ các nhân viên.)" },
+  { kanji: "反映", hiragana: "はんえい", hanviet: "PHẢN ÁNH", meaning: "Phản ánh, phản chiếu", example: "アンケートで集めた顧客の意見を新商品の開発に反映させる。\n(Phản ánh ý kiến khách hàng thu thập được qua khảo sát vào việc phát triển sản phẩm mới.)" },
+  { kanji: "反則", hiragana: "はんそく", hanviet: "PHẢN TẮC", meaning: "Lỗi, phạm luật", example: "相手の足を引っ掛けるのはサッカーでは反則になる。\n(Việc ngáng chân đối phương trong bóng đá sẽ bị tính là phạm luật.)" },
+  { kanji: "特許", hiragana: "とっきょ", hanviet: "ĐẶC HỨA", meaning: "Bằng sáng chế", example: "その企業は新しい製造技術について特許を取得した。\n(Doanh nghiệp đó đã giành được bằng sáng chế về công nghệ sản xuất mới.)" },
+  { kanji: "特有", hiragana: "とくゆう", hanviet: "ĐẶC HỮU", meaning: "Đặc trưng, tiêu biểu, độc đáo", example: "この果物には南国特有の甘い香りがある。\n(Loại trái cây này có hương thơm ngọt ngào đặc trưng của vùng nhiệt đới.)" },
+  { kanji: "特定", hiragana: "とくてい", hanviet: "ĐẶC ĐỊNH", meaning: "Định rõ, cụ thể, đặc thù", example: "防犯カメラの映像から、犯人の身元が特定された。\n(Từ hình ảnh của camera an ninh, danh tính của hung thủ đã được xác định rõ.)" },
+  { kanji: "復帰", hiragana: "ふっき", hanviet: "PHỤC QUY", meaning: "Quay lại, trở lại", example: "怪我で休養していたエース選手が、ついに試合に復帰した。\n(Cầu thủ chủ lực từng nghỉ dưỡng thương cuối cùng đã quay trở lại thi đấu.)" },
+  { kanji: "復旧", hiragana: "ふっきゅう", hanviet: "PHỤC CỰU", meaning: "Phục hồi, khôi phục", example: "台風で止まっていた電車の運転が今朝ようやく復旧した。\n(Hoạt động của tàu điện từng bị ngừng do bão sáng nay cuối cùng đã được khôi phục.)" },
+  { kanji: "復興", hiragana: "ふっこう", hanviet: "PHỤC HƯNG", meaning: "Phục hưng, xây dựng lại", example: "震災からの復興に向けて、地域全体で力を合わせている。\n(Hướng tới việc tái thiết sau thảm họa động đất, toàn thể địa phương đang chung sức đồng lòng.)" },
+  { kanji: "追及", hiragana: "ついきゅう", hanviet: "TRUY CẬP", meaning: "Theo đuổi, thẩm vấn", example: "野党は国会で大臣の責任を厳しく追及した。\n(Đảng đối lập đã truy cứu gay gắt trách nhiệm của bộ trưởng tại quốc hội.)" },
+  { kanji: "追求", hiragana: "ついきゅう", hanviet: "TRUY CẦU", meaning: "Theo đuổi", example: "利益だけを追求するのではなく、社会貢献も大切にすべきだ。\n(Không nên chỉ theo đuổi mỗi lợi nhuận mà cần phải coi trọng cả sự cống hiến cho xã hội.)" },
+  { kanji: "追究", hiragana: "ついきゅう", hanviet: "TRUY CỨU", meaning: "Truy cứu, điều tra, theo đuổi", example: "事故の根本的な原因を最後まで追究する必要がある。\n(Cần phải điều tra truy cứu đến cùng nguyên nhân gốc rễ của vụ tai nạn.)" },
+  { kanji: "追跡", hiragana: "ついせき", hanviet: "TRUY TÍCH", meaning: "Theo dấu vết", example: "パトカーが逃走する車をサイレンを鳴らして追跡した。\n(Xe cảnh sát đã hú còi truy đuổi theo dấu chiếc xe đang bỏ trốn.)" },
+  { kanji: "手本", hiragana: "てほん", hanviet: "THỦ BẢN", meaning: "Chữ, tranh mẫu, mẫu", example: "先輩の丁寧な仕事ぶりを手本にして頑張りたい。\n(Tôi muốn lấy phong thái làm việc cẩn thận của anh chị đi trước làm hình mẫu để cố gắng.)" },
+  { kanji: "手がかり", hiragana: "てがかり", hanviet: "THỦ", meaning: "Gợi ý, đầu mối", example: "事件を解決するための重要な手がかりが見つかった。\n(Một đầu mối quan trọng để giải quyết vụ án đã được tìm thấy.)" },
+  { kanji: "手分け", hiragana: "てわけ", hanviet: "THỦ PHÂN", meaning: "Chia ra, phân chia", example: "時間がなかったので、みんなで手分けして部屋の掃除をした。\n(Vì không có thời gian nên mọi người đã chia việc nhau ra để dọn dẹp phòng.)" },
+  { kanji: "手配", hiragana: "てはい", hanviet: "THỦ PHỐI", meaning: "Sắp xếp, tổ chức", example: "出張のための新幹線とホテルの手配を済ませた。\n(Tôi đã thu xếp xong tàu Shinkansen và khách sạn cho chuyến công tác.)" },
+  { kanji: "手探り", hiragana: "てさぐり", hanviet: "THỦ THÁM", meaning: "Lần mò, dò dẫm", example: "停電して真っ暗になった部屋の中を手探りで歩いた。\n(Tôi dò dẫm bước đi trong căn phòng tối om vì mất điện.)" },
+  { kanji: "手際", hiragana: "てぎわ", hanviet: "THỦ TẾ", meaning: "Kỹ năng", example: "母はいつも手際よく短時間で美味しい料理を作る。\n(Mẹ tôi lúc nào cũng nấu những món ăn ngon một cách khéo léo trong thời gian ngắn.)" },
+  { kanji: "人手", hiragana: "ひとで", hanviet: "NHÂN THỦ", meaning: "Người lao động, nhân công", example: "最近、飲食店や建設業界では深刻な人手不足が続いている。\n(Gần đây, tình trạng thiếu hụt nhân lực nghiêm trọng vẫn đang tiếp diễn trong ngành ăn uống và xây dựng.)" },
+  { kanji: "人目", hiragana: "ひとめ", hanviet: "NHÂN MỤC", meaning: "Sự chú ý của công chúng", example: "人目を気にしてばかりいると、自分のやりたいことができない。\n(Nếu cứ mãi để ý ánh mắt của người đời thì sẽ không thể làm được điều mình muốn.)" },
+  { kanji: "人気", hiragana: "ひとけ", hanviet: "NHÂN KHÍ", meaning: "Được đông đảo người hâm mộ yêu thích", example: "深夜のオフィスビルは人気がなく、不気味なほど静かだ。\n(Tòa nhà văn phòng lúc nửa đêm không một bóng người, yên tĩnh đến mức rùng rợn.)" },
+  { kanji: "寄りかかる", hiragana: "よりかかる", hanviet: "KÍ", meaning: "Dựa vào, phụ thuộc", example: "疲れていたので、電車のドアの近くに寄りかかって立った。\n(Vì mệt nên tôi đứng tựa người vào gần cửa tàu điện.)" },
+  { kanji: "もたれかかる", hiragana: "もたれかかる", hanviet: "", meaning: "Tựa vào, tin cậy", example: "ソファーの背もたれにもたれかかって、少し目を閉じた。\n(Tôi tựa lưng vào thành ghế sofa và nhắm mắt nghỉ ngơi một chút.)" },
+  { kanji: "つかみかかる", hiragana: "つかみかかる", hanviet: "", meaning: "Chộp lấy, bắt lấy", example: "彼は怒りのあまり、相手の胸ぐらにつかみかかった。\n(Vì quá tức giận, anh ta đã lao tới túm lấy cổ áo đối phương.)" },
+  { kanji: "突っかかる", hiragana: "つっかかる", hanviet: "ĐỘT", meaning: "Vội vàng, húc", example: "彼は些細なことで上司に突っかかる癖がある。\n(Cậu ta có thói quen hay húc đầu gây sự với cấp trên vì những chuyện nhỏ nhặt.)" },
+  { kanji: "飛びかかる", hiragana: "とびかかる", hanviet: "PHI", meaning: "Nhảy vào, chồm vào", example: "飼い犬が帰宅した私を見て、嬉しそうに飛びかかってきた。\n(Chú chó cưng nhìn thấy tôi về nhà liền mừng rỡ nhảy chồm tới.)" },
+  { kanji: "跳びかかる", hiragana: "とびかかる", hanviet: "KHIÊU", meaning: "Nhảy vào", example: "ライオンが茂みの中から獲物に向かって跳びかかった。\n(Con sư tử từ trong bụi rậm nhảy vồ về phía con mồi.)" },
+  { kanji: "取りかかる", hiragana: "とりかかる", hanviet: "THỦ", meaning: "Bắt đầu", example: "資料が揃ったので、さっそく企画書の作成に取りかかろう。\n(Vì tài liệu đã đủ cả rồi nên hãy bắt tay ngay vào việc lập bản kế hoạch thôi.)" },
+  { kanji: "暮れかかる", hiragana: "くれかかる", hanviet: "MỘ", meaning: "Nổi lên (mặt trời)", example: "日が暮れかかる頃に、ようやく山のふもとにたどり着いた。\n(Vào lúc trời chập choạng tối, cuối cùng chúng tôi cũng về đến chân núi.)" },
+  { kanji: "落ちかかる", hiragana: "おちかかる", hanviet: "LẠC", meaning: "Rơi", example: "棚の端にあった花瓶が落ちかかっていたので慌てて支えた。\n(Chiếc bình hoa ở mép kệ sắp rơi xuống nên tôi vội vàng đỡ lấy.)" },
+  { kanji: "立てかける", hiragana: "たてかける", hanviet: "LẬP", meaning: "Đứng lên, tựa vào", example: "濡れた傘を玄関の壁に立てかけておいた。\n(Tôi dựng chiếc ô ướt tựa vào bức tường ở lối ra vào.)" },
+  { kanji: "話しかける", hiragana: "ななしかける", hanviet: "THOẠI", meaning: "Bắt chuyện", example: "道に迷っていた外国人観光客に、思い切って英語で話しかけた。\n(Tôi đã lấy hết can đảm bắt chuyện bằng tiếng Anh với vị khách du lịch nước ngoài đang bị lạc đường.)" },
+  { kanji: "働きかける", hiragana: "はたらきかける", hanviet: "ĐỘNG", meaning: "Kêu gọi", example: "環境保護団体が政府に対して法改正を働きかけている。\n(Tổ chức bảo vệ môi trường đang tác động kêu gọi chính phủ sửa đổi luật.)" },
+  { kanji: "押しかける", hiragana: "おしかける", hanviet: "ÁP", meaning: "Ùa vào", example: "人気アイドルの家の前に、大勢のファンが押しかけた。\n(Trước cửa nhà thần tượng nổi tiếng, rất đông người hâm mộ đã ùn ùn kéo đến.)" },
+  { kanji: "詰めかける", hiragana: "つめかける", hanviet: "CẬT", meaning: "Vây lấy", example: "バーゲンセールの初日には、開店前から多くの客が詰めかけた。\n(Vào ngày đầu tiên của đợt giảm giá, rất nhiều khách hàng đã kéo đến chật kín từ trước giờ mở cửa.)" },
+  { kanji: "見せかける", hiragana: "みせかける", hanviet: "KIẾN", meaning: "Giả bộ", example: "彼は平気なふりをして、元気に見せかけていた。\n(Anh ấy giả vờ như không sao, cố tỏ ra bên ngoài là mình vẫn khỏe.)" },
+  { kanji: "言いかける", hiragana: "いいかける", hanviet: "NGÔN", meaning: "Bắt đầu nói", example: "何か言いかけて、彼は急に口をつぐんでしまった。\n(Vừa định mở lời nói điều gì đó, anh ấy bỗng nhiên ngậm miệng lại.)" },
+  { kanji: "溺れかける", hiragana: "おぼれかける", hanviet: "NỊCH/NIỆU", meaning: "Bắt đầu chìm", example: "川で遊んでいた子供が溺れかけたところを、近くの男性が助けた。\n(Đứa trẻ đang chơi ở sông suýt bị đuối nước đã được một người đàn ông gần đó cứu giúp.)" },
+  { kanji: "言いつける", hiragana: "いいつける", hanviet: "NGÔN", meaning: "Ra lệnh, báo cáo", example: "先生に言いつけられた通り、放課後に職員室へ行った。\n(Đúng như lời thầy giáo căn dặn, sau giờ học tôi đã đi đến phòng giáo viên.)" },
+  { kanji: "駆けつける", hiragana: "かけつける", hanviet: "KHU", meaning: "Vôi vàngđến, chạy đến", example: "事故の知らせを聞いて、家族がすぐに病院へ駆けつけた。\n(Nghe tin báo tai nạn, gia đình đã lập tức chạy vội đến bệnh viện.)" },
+  { kanji: "突き合わせる", hiragana: "つきあわせる", hanviet: "ĐỘT HỢP", meaning: "Đối diện, mặt đối mặt, so sánh", example: "請求書と領収書を突き合わせて、金額に間違いがないか確認した。\n(Tôi đã đối chiếu hóa đơn và biên lai với nhau để kiểm tra xem số tiền có sai sót gì không.)" },
+  { kanji: "突き止める", hiragana: "つきとめる", hanviet: "ĐỘT", meaning: "Xác nhận, điều tra, làm sáng tỏ", example: "警察の捜査によって、ついに犯人の居場所が突き止められた。\n(Nhờ cuộc điều tra của cảnh sát, cuối cùng nơi ẩn náu của hung thủ đã được làm sáng tỏ.)" },
+  { kanji: "突き詰める", hiragana: "つきつめる", hanviet: "ĐỘT CẬT", meaning: "Nghĩ thông suốt, suy nghĩ kỹ", example: "物事をあまり深く突き詰めて考えると、かえって眠れなくなる。\n(Nếu suy nghĩ quá sâu sắc và cặn kẽ về mọi chuyện thì ngược lại sẽ khiến bạn mất ngủ.)" },
+  { kanji: "飛び降りる", hiragana: "とびおりる", hanviet: "PHI GIÁNG", meaning: "Nhảy xuống", example: "火事になった建物の二階から、住民がマットの上に飛び降りた。\n(Từ tầng hai của tòa nhà bị hỏa hoạn, cư dân đã nhảy xuống tấm đệm bên dưới.)" },
+  { kanji: "飛び歩く", hiragana: "とびあるく", hanviet: "PHI BỘ", meaning: "Đi bộ quanh", example: "彼は仕事のために世界中を飛び歩いている。\n(Anh ấy đi khắp nơi trên thế giới vì công việc.)" },
+  { kanji: "飛び起きる", hiragana: "とびおきる", hanviet: "PHI KHỞI", meaning: "Nhảy lên", example: "目覚まし時計の音に驚いて、ベッドから飛び起きた。\n(Giật mình vì tiếng chuông đồng hồ báo thức, tôi bật dậy khỏi giường.)" },
+  { kanji: "飛ぶ超える", hiragana: "とびこえる", hanviet: "PHI SIÊU", meaning: "Nhảy qua", example: "水たまりを飛び超えようとして、足を滑らせてしまった。\n(Định nhảy qua vũng nước thì tôi lại bị trượt chân.)" },
+  { kanji: "飛ぶ越す", hiragana: "とびこす", hanviet: "PHI VIỆT", meaning: "Nhảy qua", example: "犬が庭の低い柵を軽々と飛び越して逃げていった。\n(Con chó dễ dàng nhảy vọt qua hàng rào thấp của khu vườn rồi chạy mất.)" },
+  { kanji: "飛びつく", hiragana: "とびつく", hanviet: "PHI", meaning: "Nhảy vào, nhào vô", example: "甘い話にすぐ飛びつくと、詐欺に遭う危険がある。\n(Nếu lập tức vồ lấy những lời đường mật thì rất có nguy cơ bị lừa đảo.)" },
+  { kanji: "飛び散る", hiragana: "とびちる", hanviet: "PHI TÁN", meaning: "Tung tóe, vương vãi", example: "コップが床に落ちて割れ、ガラスの破片が四方に飛び散った。\n(Chiếc cốc rơi xuống sàn vỡ tan, mảnh thủy tinh bắn tung tóe khắp bốn phía.)" },
+  { kanji: "飛び跳ねる", hiragana: "とびはねる", hanviet: "PHI KHIÊU", meaning: "Nhảy lên xuống", example: "合格の知らせを聞いて、彼女は子供のように飛び跳ねて喜んだ。\n(Nghe tin thi đỗ, cô ấy vui sướng nhảy cẫng lên như một đứa trẻ.)" },
+  { kanji: "差し出す", hiragana: "とびだす", hanviet: "SOA XUẤT", meaning: "Trình ra, giơ ra", example: "駅の改札口で駅員に定期券を差し出した。\n(Tôi đã giơ vé tháng ra cho nhân viên nhà ga xem ở cổng soát vé.)" },
+  { kanji: "差し伸べる", hiragana: "さしのべる", hanviet: "SOA THÂN", meaning: "Chìa (tay) vươn ra", example: "困っている人がいたら、迷わず救いの手を差し伸べたい。\n(Nếu có người đang gặp khó khăn, tôi muốn không ngần ngại chìa bàn tay cứu giúp.)" },
+  { kanji: "差し挟む", hiragana: "さしはさむ", hanviet: "SOA HIỆP", meaning: "Lồng vào, gài vào, chèn vào, nhét vào", example: "他人の会話に横から口を差し挟むのは失礼な行為だ。\n(Việc chen ngang lời nói vào cuộc trò chuyện của người khác là hành vi thất lễ.)" },
+  { kanji: "差し引く", hiragana: "さしはさく", hanviet: "SOA DẪN", meaning: "Trừ, khấu trừ", example: "給料から税金や保険料を差し引いた金額が手取りになる。\n(Số tiền sau khi khấu trừ thuế và phí bảo hiểm từ tiền lương chính là lương thực nhận.)" },
+  { kanji: "差し控える", hiragana: "さしひかえる", hanviet: "SOA KHỐNG", meaning: "Từ chối, Tiết chế, kiềm chế", example: "詳細は調査中のため、現時点でのコメントは差し控えさせていただきます。\n(Vì chi tiết đang trong quá trình điều tra nên tại thời điểm hiện tại tôi xin phép kiềm chế đưa ra bình luận.)" },
+  { kanji: "差し替える", hiragana: "さしかえる", hanviet: "SOA THẾ", meaning: "Thay thế", example: "資料の数字に誤りが見つかったので、正しいページと差し替えた。\n(Vì phát hiện lỗi sai ở con số trong tài liệu nên tôi đã thay thế bằng trang đúng.)" },
+  { kanji: "差し迫る", hiragana: "さしせまる", hanviet: "SOA BÁCH", meaning: "Cấp thiết, bức bách", example: "提出の締め切りが明日に差し迫っているので、今夜は残業だ。\n(Vì hạn chót nộp bài đã cận kề vào ngày mai nên tối nay phải tăng ca rồi.)" },
+  { kanji: "引き上げる", hiragana: "ひきあげる", hanviet: "DẪN THƯỢNG", meaning: "Nâng lên (giá), đề bạt", example: "原材料の高騰に伴い、商品の販売価格を引き上げることにした。\n(Do giá nguyên vật liệu tăng cao, công ty quyết định nâng giá bán sản phẩm.)" },
+  { kanji: "引き揚げる", hiragana: "ひきあげる", hanviet: "DẪN DƯƠNG", meaning: "Rút lui, kết thúc, thôi việc", example: "治安が悪化したため、現地に駐在していた社員を日本へ引き揚げさせた。\n(Do tình hình an ninh xấu đi nên công ty đã cho nhân viên thường trú tại địa phương rút về Nhật Bản.)" },
+  { kanji: "引き下がる", hiragana: "ひきさがる", hanviet: "DẪN HẠ", meaning: "Rút lại, giảm xuống", example: "一度言い出したら、彼は簡単には引き下がらない性格だ。\n(Một khi đã nói ra thì anh ấy là người có tính cách không dễ dàng rút lui.)" },
+  { kanji: "引き止める", hiragana: "ひきとめる", hanviet: "DẪN CHỈ", meaning: "Dừng lại, gngawn ại", example: "帰ろうとする友人を無理に引き止めて、もう一軒飲みに行った。\n(Tôi cố níu giữ người bạn đang định về để rủ đi uống thêm một quán nữa.)" },
+  { kanji: "引き取る", hiragana: "ひきとる", hanviet: "DẪN THỦ", meaning: "Thu lại, nhận lại, chăm sóc", example: "両親が亡くなった後、叔父が私たち兄弟を引き取って育ててくれた。\n(Sau khi bố mẹ qua đời, người chú đã đón anh em chúng tôi về chăm sóc và nuôi dưỡng.)" },
+  { kanji: "引きずる", hiragana: "ひきずる", hanviet: "DẪN", meaning: "Kéo lê, bị ảnh hưởng mạnh", example: "過去の失恋をいつまでも引きずっていては前に進めない。\n(Nếu cứ mãi vương vấn kéo dài nỗi đau thất tình trong quá khứ thì không thể tiến về phía trước được.)" },
+  { kanji: "引き締める", hiragana: "ひきしめる", hanviet: "DẪN ĐẾ", meaning: "Thắt chặt, siết chặt, rút bớt", example: "大事な試合を前に、選手たちは気を引き締めて練習に取り組んでいる。\n(Trước trận đấu quan trọng, các cầu thủ đang chấn chỉnh tinh thần tập trung cao độ vào luyện tập.)" },
+  { kanji: "引きこもる", hiragana: "ひきこもる", hanviet: "DẪN", meaning: "Rút", example: "彼は人間関係に悩み、半年ほど自分の部屋に引きこもっていた。\n(Cậu ấy phiền muộn về các mối quan hệ xã hội nên đã tự nhốt mình trong phòng suốt khoảng nửa năm.)" },
+  { kanji: "引き伸ばす", hiragana: "ひきのばす", hanviet: "DẪN THÂN", meaning: "Dai dẳng, kéo dãn, giãn ra", example: "お気に入りの写真を大きく引き伸ばして、部屋に飾った。\n(Tôi đã phóng to bức ảnh yêu thích ra kích thước lớn và treo trang trí trong phòng.)" },
+  { kanji: "引き延ばす", hiragana: "ひきのばす", hanviet: "DẪN DUYÊN", meaning: "Trì hoãn, hoãn lại, kéo dài", example: "結論を出すのをこれ以上引き延ばすわけにはいかない。\n(Không thể trì hoãn việc đưa ra kết luận thêm nữa.)" },
+  { kanji: "振り返る", hiragana: "ふりかえる", hanviet: "CHẤN PHẢN", meaning: "Quay lại, nhìn lại", example: "後ろから名前を呼ばれて振り返ると、昔の同級生が立っていた。\n(Nghe tiếng gọi tên từ phía sau, tôi quay đầu lại nhìn thì thấy bạn học cũ đang đứng đó.)" },
+  { kanji: "振り替える", hiragana: "ふりかえる", hanviet: "CHẤN THẾ", meaning: "Tái phát, lặp lại, trở lại, thay thế, bù", example: "休日に出勤した分、来週の平日に休みを振り替えることにした。\n(Vì đã đi làm vào ngày nghỉ nên tôi quyết định nghỉ bù vào ngày thường tuần tới.)" },
+  { kanji: "振り回す", hiragana: "ふりまわす", hanviet: "CHẤN HỒI", meaning: "Vung, vung vảy, nắm và sử dụng", example: "わがままな上司の気まぐれにいつも振り回されて疲れる。\n(Lúc nào cũng bị xoay như chong chóng bởi tính khí thất thường của sếp ích kỷ thật mệt mỏi.)" },
+  { kanji: "パネル", hiragana: "パネル", hanviet: "", meaning: "Bảng, tấm, Panel", example: "家の屋根に太陽光発電のパネルを設置した。\n(Tôi đã lắp đặt tấm pin năng lượng mặt trời trên mái nhà.)" },
+  { kanji: "センサー", hiragana: "センサー", hanviet: "", meaning: "Cảm biến", example: "人が近づくとセンサーが反応して自動的にドアが開く。\n(Khi có người đến gần, cảm biến sẽ phản ứng và cửa tự động mở ra.)" },
+  { kanji: "ディスプレイ", hiragana: "ディスプレイ", hanviet: "", meaning: "Trình chiếu, trưng bày, trang trí", example: "デパートのショーウィンドウのディスプレイが春らしく変わった。\n(Cách trưng bày ở tủ kính cửa hàng bách hóa đã thay đổi mang đậm không khí mùa xuân.)" },
+  { kanji: "グッズ", hiragana: "グッズ", hanviet: "", meaning: "Đồ, hàng hóa", example: "コンサート会場で好きなアーティストの限定グッズを購入した。\n(Tôi đã mua đồ lưu niệm phiên bản giới hạn của nghệ sĩ yêu thích tại địa điểm tổ chức buổi hòa nhạc.)" },
+  { kanji: "パック", hiragana: "パック", hanviet: "", meaning: "Đóng gói", example: "スーパーで特売の卵を1パック買った。\n(Tôi đã mua một vỉ trứng đang giảm giá đặc biệt ở siêu thị.)" },
+  { kanji: "シングル", hiragana: "シングル", hanviet: "", meaning: "Đơn, lẻ, 1 người (phòng)", example: "出張でホテルのシングルルームを予約した。\n(Tôi đã đặt một phòng đơn ở khách sạn cho chuyến công tác.)" },
+  { kanji: "ダブル", hiragana: "ダブル", hanviet: "", meaning: "Đôi, gấp đôi, 2 người (Phòng)", example: "予定がダブルブッキングしてしまい、どちらかを断らなければならない。\n(Lịch trình bị đặt trùng nhau mất rồi nên tôi buộc phải từ chối một bên.)" },
+  { kanji: "カタログ", hiragana: "カタログ", hanviet: "", meaning: "Catalog", example: "新しい家具を買うために、インテリアのカタログを取り寄せた。\n(Để mua đồ nội thất mới, tôi đã đặt gửi về cuốn danh mục sản phẩm trang trí nội thất.)" },
+  { kanji: "ブランド", hiragana: "ブランド", hanviet: "", meaning: "Thương hiệu, nhãn hiệu", example: "彼女は高級ブランドのバッグをたくさん持っている。\n(Cô ấy sở hữu rất nhiều túi xách của các thương hiệu cao cấp.)" },
+  { kanji: "フリーマーケット", hiragana: "フリーマーケット", hanviet: "", meaning: "Hội chợ, chợ trời", example: "週末に公園で開かれたフリーマーケットで古着を売った。\n(Tôi đã bán quần áo cũ tại hội chợ đồ cũ được tổ chức ở công viên vào cuối tuần.)" },
+  { kanji: "スポンサー", hiragana: "スポンサー", hanviet: "", meaning: "Tài trợ", example: "そのテレビ番組は複数の大手企業がスポンサーになっている。\n(Chương trình truyền hình đó có nhiều doanh nghiệp lớn đứng ra tài trợ.)" },
+  { kanji: "キャンペーン", hiragana: "キャンペーン", hanviet: "", meaning: "Chiến dịch", example: "今なら新規入会キャンペーンで初月の会費が無料になる。\n(Nếu đăng ký ngay bây giờ trong chiến dịch hội viên mới thì phí hội viên tháng đầu sẽ được miễn phí.)" },
+  { kanji: "イベント", hiragana: "イベント", hanviet: "", meaning: "Sự kiện", example: "地域の活性化を目的とした音楽イベントが開催された。\n(Một sự kiện âm nhạc nhằm mục đích thúc đẩy sự sôi động của địa phương đã được tổ chức.)" },
+  { kanji: "フェスティバル", hiragana: "フェスティバル", hanviet: "", meaning: "Lễ hội", example: "毎年夏になると、この街では大きな映画フェスティバルが開かれる。\n(Cứ mỗi độ hè về, một liên hoan phim lớn lại được tổ chức tại thành phố này.)" },
+  { kanji: "パレード", hiragana: "パレード", hanviet: "", meaning: "Diễu hành", example: "優勝チームのパレードを見るために、沿道に大勢の人が集まった。\n(Rất đông người đã tập trung dọc hai bên đường để xem buổi diễu hành của đội vô địch.)" },
+  { kanji: "ライブ", hiragana: "ライブ", hanviet: "", meaning: "Trực tiếp", example: "来月、大好きなバンドのライブに行く予定だ。\n(Tháng tới tôi dự định sẽ đi xem buổi biểu diễn trực tiếp của ban nhạc tôi rất yêu thích.)" },
+  { kanji: "ちょくちょく", hiragana: "ちょくちょく", hanviet: "", meaning: "Thường", example: "実家にはちょくちょく顔を出すようにしている。\n(Tôi luôn cố gắng thỉnh thoảng ghé về thăm nhà bố mẹ đẻ.)" },
+  { kanji: "およそ", hiragana: "およそ", hanviet: "", meaning: "Khoảng", example: "会場にはおよそ500人の観客が集まった。\n(Có khoảng 500 khán giả đã tập trung tại hội trường.)" },
+  { kanji: "極めて", hiragana: "きわめて", hanviet: "CỰC", meaning: "Rất", example: "この問題を解決するのは極めて困難だと言われている。\n(Người ta nói rằng việc giải quyết vấn đề này là vô cùng khó khăn.)" },
+  { kanji: "ごく", hiragana: "ごく", hanviet: "", meaning: "Rất (mức độ thấp)", example: "その事実を知っているのは、ごく一部の関係者だけだ。\n(Những người biết sự thật đó chỉ là một bộ phận rất nhỏ những người có liên quan.)" },
+  { kanji: "いたって", hiragana: "いたって", hanviet: "", meaning: "Rất, vô cùng", example: "祖父は90歳を過ぎた今でもいたって健康だ。\n(Ông nội tôi dù đã ngoài 90 tuổi nhưng hiện tại vẫn vô cùng khỏe mạnh.)" },
+  { kanji: "人一倍", hiragana: "ひといちばい", hanviet: "NHÂN NHẤT BỘI", meaning: "Hơn người khác, hơn bình thường", example: "彼女は責任感が人一倍強いので、どんな仕事も任せられる。\n(Cô ấy có tinh thần trách nhiệm cao gấp bội người khác nên công việc nào cũng có thể giao phó được.)" },
+  { kanji: "一通り", hiragana: "ひととおり", hanviet: "NHẤT THÔNG", meaning: "Khoảng, nhìn chung, Thông thường", example: "新人研修で仕事の流れを一通り学んだ。\n(Tôi đã học qua một lượt quy trình công việc trong buổi đào tạo nhân viên mới.)" },
+  { kanji: "やや", hiragana: "やや", hanviet: "", meaning: "Một chút", example: "今日のテストは前回に比べてやや難しかった。\n(Bài kiểm tra hôm nay hơi khó hơn một chút so với lần trước.)" },
+  { kanji: "幾分", hiragana: "いくぶん", hanviet: "KỈ PHÂN", meaning: "Phần nào đó", example: "薬を飲んだおかげで、頭痛が幾分和らいだ。\n(Nhờ uống thuốc mà cơn đau đầu đã dịu đi phần nào.)" },
+  { kanji: "そこそこ", hiragana: "そこそこ", hanviet: "", meaning: "Hợp lý, khá tốt, gấp gáp", example: "今回の試験の結果はそこそこ良かったので安心した。\n(Kết quả kỳ thi lần này khá ổn nên tôi cũng thấy yên tâm.)" },
+  { kanji: "若干", hiragana: "じゃっかん", hanviet: "NHƯỢC KIỀN", meaning: "Ít nhiều, Một chút", example: "予定より若干遅れて電車が到着した。\n(Tàu điện đã đến muộn hơn một chút so với dự kiến.)" },
+  { kanji: "今一つ", hiragana: "いまひとつ", hanviet: "KIM NHẤT", meaning: "Thiếu một ít, thiếu một chút", example: "この料理は見た目は綺麗だが、味が今一つだ。\n(Món ăn này nhìn bề ngoài thì đẹp mắt nhưng hương vị thì vẫn còn thiếu một chút gì đó.)" },
+  { kanji: "さんざん", hiragana: "さんざん", hanviet: "", meaning: "Khốc liệt, dữ dội", example: "さんざん迷った挙句、結局何も買わずに店を出た。\n(Sau một hồi đắn đo chán chê, cuối cùng tôi rời khỏi cửa hàng mà chẳng mua gì cả.)" },
+  { kanji: "ぐっと", hiragana: "ぐっと", hanviet: "", meaning: "Chắc chắn, nhanh, nhiều (dùng khi so sánh)", example: "朝晩は気温がぐっと下がるので、風邪を引かないように気をつけてください。\n(Sáng sớm và tối muộn nhiệt độ giảm xuống rõ rệt nên hãy cẩn thận kẻo bị cảm lạnh.)" },
+  { kanji: "はるかに", hiragana: "はるかに", hanviet: "", meaning: "Hơn nhiều, xa", example: "今年の売上は昨年の実績をはるかに上回った。\n(Doanh thu năm nay vượt xa thành tích của năm ngoái.)" },
+  { kanji: "がっちり", hiragana: "がっちり", hanviet: "", meaning: "Cứng, kiên cố, vững chắc...", example: "彼は毎日トレーニングをしているので、がっちりした体格をしている。\n(Anh ấy tập luyện mỗi ngày nên có vóc dáng rất vạm vỡ săn chắc.)" },
+  { kanji: "がっしり", hiragana: "がっしり", hanviet: "", meaning: "Cứng, chắc, dẻo dai", example: "この家は太い柱でがっしりと建てられているので地震に強い。\n(Ngôi nhà này được xây dựng vững chãi bằng những cột trụ lớn nên chịu động đất rất tốt.)" },
+  { kanji: "くっきり", hiragana: "くっきり", hanviet: "", meaning: "Rõ ràng", example: "今朝は空気が澄んでいて、遠くの富士山がくっきり見える。\n(Sáng nay không khí trong lành nên có thể nhìn thấy rõ nét ngọn núi Phú Sĩ ở đằng xa.)" },
+  { kanji: "すんなり", hiragana: "すんなり", hanviet: "", meaning: "Mỏng, không chút khó khăn", example: "反対意見も出たが、最終的にはすんなり承認された。\n(Tuy cũng có ý kiến phản đối nhưng cuối cùng đề xuất đã được thông qua một cách suôn sẻ.)" },
+  { kanji: "着々と", hiragana: "ちゃくちゃくと", hanviet: "TRƯỚC/TRỨ/TRỮ", meaning: "Đều đều, vững chắc", example: "来月のイベント開催に向けて、準備が着々と進んでいる。\n(Công tác chuẩn bị cho việc tổ chức sự kiện vào tháng tới đang tiến triển từng bước vững chắc.)" },
+  { kanji: "ぐんぐん", hiragana: "ぐんぐん", hanviet: "", meaning: "Nhanh chóng ,mau lẹ", example: "春になって暖かくなると、庭の草木がぐんぐん伸び始めた。\n(Khi mùa xuân đến trời ấm lên, cây cỏ trong vườn bắt đầu phát triển nhanh chóng.)" },
+  { kanji: "ぐったり", hiragana: "ぐったり", hanviet: "", meaning: "Mệt mỏi, rã rời, mệt lử", example: "一日中歩き回ったので、家に帰るとぐったりして動けなかった。\n(Vì đi bộ loanh quanh suốt cả ngày nên khi về đến nhà tôi mệt rã rời không nhúc nhích nổi.)" },
+  { kanji: "げっそり", hiragana: "げっそり", hanviet: "", meaning: "Gầy đi, nản chí", example: "病気で入院していた友人は、見違えるほどげっそり痩せていた。\n(Người bạn phải nhập viện vì ốm đã gầy rộc đi đến mức không nhận ra.)" },
+  { kanji: "ひっそり", hiragana: "ひっそり", hanviet: "", meaning: "Yên lặng, yên tĩnh", example: "その小さな村は深い森の中にひっそりと佇んでいる。\n(Ngôi làng nhỏ đó nằm lặng lẽ yên bình giữa khu rừng sâu.)" },
+  { kanji: "ごたごた", hiragana: "ごたごた", hanviet: "", meaning: "Rắc rối, hỗn loạn", example: "遺産相続をめぐって、親戚の間でごたごたが続いている。\n(Xoay quanh việc thừa kế tài sản, những rắc rối lục đục giữa họ hàng vẫn đang tiếp diễn.)" },
+  { kanji: "ごちゃごちゃ", hiragana: "ごちゃごちゃ", hanviet: "", meaning: "Xáo trộn, hỗn loạn", example: "机の上が書類や本でごちゃごちゃしていて、必要なものが見つからない。\n(Trên mặt bàn lộn xộn toàn tài liệu và sách vở nên không tìm thấy thứ cần thiết.)" },
+  { kanji: "べたべた", hiragana: "べたべた", hanviet: "", meaning: "Nhớp nháp, dính, gắn vào", example: "夏は汗をかいて肌がべたべたするのが不快だ。\n(Mùa hè đổ mồ hôi khiến da dẻ dính nhớp thật khó chịu.)" },
+  { kanji: "さも", hiragana: "さも", hanviet: "", meaning: "Hiển nhiên, rõ ràng, hơn nữa, ngoài ra", example: "彼は何も知らないくせに、さも知っているかのように話す。\n(Anh ta chẳng biết gì cả nhưng lại nói chuyện cứ như thể mình biết rõ lắm vậy.)" },
+  { kanji: "さぞ", hiragana: "さぞ", hanviet: "", meaning: "Chắc là, hiển nhiên", example: "一人息子が大学に合格して、ご両親もさぞお喜びのことでしょう。\n(Con trai độc nhất thi đỗ đại học, hẳn là bố mẹ anh chị cũng vui mừng lắm.)" },
+  { kanji: "何とぞ", hiragana: "なにとぞ", hanviet: "HÀ", meaning: "Làm ơn, cái gì", example: "未熟者ではございますが、何とぞよろしくお願い申し上げます。\n(Tuy bản thân còn nhiều thiếu sót nhưng kính mong nhận được sự giúp đỡ của quý vị.)" },
+  { kanji: "何なりと", hiragana: "なんなりと", hanviet: "HÀ", meaning: "Bất cứ cái gì, bằng mọi giá", example: "お困りのことがございましたら、何なりとお申し付けください。\n(Nếu có bất cứ điều gì khó khăn, xin hãy cứ yêu cầu bất cứ lúc nào ạ.)" },
+  { kanji: "どうやら", hiragana: "どうやら", hanviet: "", meaning: "Có vẻ như là, dường như là, rồi thì cũng", example: "空が暗くなってきたので、どうやら雨が降り出しそうだ。\n(Bầu trời tối sầm lại rồi, dường như trời sắp đổ mưa.)" },
+  { kanji: "よほど", hiragana: "よほど", hanviet: "", meaning: "Rất, khá, đáng kể", example: "彼はよほど疲れていたのか、ベッドに入るなりすぐに眠ってしまった。\n(Có lẽ anh ấy đã mệt lắm rồi nên vừa đặt lưng xuống giường là ngủ thiếp đi ngay.)" },
+  { kanji: "さほど", hiragana: "さほど", hanviet: "", meaning: "Không ... lắm", example: "天気予報では大雪になると言っていたが、実際はさほど降らなかった。\n(Dự báo thời tiết nói sẽ có tuyết lớn nhưng thực tế thì không rơi nhiều lắm.)" },
+  { kanji: "とうてい", hiragana: "とうてい", hanviet: "", meaning: "Hoàn toàn ... không", example: "この膨大な仕事を一人で終わらせるのはとうてい無理だ。\n(Việc hoàn thành khối lượng công việc khổng lồ này một mình là hoàn toàn bất khả thi.)" },
+  { kanji: "一見", hiragana: "いっけん", hanviet: "NHẤT KIẾN", meaning: "Thoáng nhìn", example: "彼は一見怖そうに見えるが、話してみると実はとても優しい人だ。\n(Anh ấy thoáng nhìn trông có vẻ đáng sợ nhưng khi nói chuyện thì thực ra lại là người rất hiền lành.)" },
+  { kanji: "一向に", hiragana: "いっこうに", hanviet: "NHẤT HƯỚNG", meaning: "Hoàn toàn (không)", example: "薬を飲んでいるのに、風邪の症状が一向に良くならない。\n(Dù đang uống thuốc nhưng triệu chứng cảm cúm hoàn toàn không thuyên giảm chút nào.)" },
+  { kanji: "一概に", hiragana: "いちがいに", hanviet: "NHẤT KHÁI", meaning: "Cứ ... thì không phải", example: "お金持ちだからといって、一概に幸せだとは言えない。\n(Không thể đánh đồng một cách phiến diện rằng cứ giàu có là sẽ hạnh phúc.)" },
+  { kanji: "ろくに", hiragana: "ろくに", hanviet: "", meaning: "Đầy đủ, tươm tất", example: "忙しすぎて、ここ数日はろくに食事もとっていない。\n(Vì bận rộn quá nên mấy ngày nay tôi chẳng ăn uống được bữa nào ra hồn.)" },
+  { kanji: "何でも", hiragana: "なんでも", hanviet: "HÀ", meaning: "Theo tôt biết thì", example: "噂によると、なんでも来月から新しい法律が施行されるらしい。\n(Theo lời đồn thì nghe nói từ tháng sau luật mới sẽ được thi hành.)" },
+  { kanji: "及び", hiragana: "および", hanviet: "CẬP", meaning: "Và, cũng như", example: "氏名及び連絡先を明記の上、メールでお申し込みください。\n(Vui lòng ghi rõ họ tên cũng như thông tin liên lạc rồi đăng ký qua email.)" },
+  { kanji: "並びに", hiragana: "ならびに", hanviet: "TỊNH", meaning: "Cả (hai), cũng như", example: "開会式には校長先生並びに多くの来賓の方々が出席された。\n(Tham dự lễ khai mạc có thầy hiệu trưởng cùng với rất nhiều vị khách quý.)" },
+  { kanji: "もしくは", hiragana: "もしくは", hanviet: "", meaning: "Hoặc là, hay là, có lẽ", example: "ご連絡は電話、もしくはメールにてお願いいたします。\n(Xin vui lòng liên hệ qua điện thoại hoặc qua email ạ.)" },
+  { kanji: "但し", hiragana: "ただし", hanviet: "ĐÃN", meaning: "Nhưng, tuy nhiên", example: "入場は無料です。但し、事前の予約が必要となります。\n(Vé vào cửa miễn phí. Tuy nhiên, cần phải đặt chỗ trước.)" },
+  { kanji: "なお", hiragana: "なお", hanviet: "", meaning: "Thêm vào đó, vẫn, thậm chí, ngoài ra", example: "会議は午後3時から始まります。なお、資料は当日配布します。\n(Cuộc họp bắt đầu từ 3 giờ chiều. Ngoài ra, tài liệu sẽ được phát vào ngay hôm đó.)" },
+  { kanji: "ちなみに", hiragana: "ちなみに", hanviet: "", meaning: "Nhân tiện, nhân thể", example: "私は大阪出身です。ちなみに、兄も大阪に住んでいます。\n(Tôi quê ở Osaka. Nhân tiện nói thêm, anh trai tôi cũng đang sống ở Osaka.)" },
+  { kanji: "もっとも", hiragana: "もっとも", hanviet: "", meaning: "Khá đúng, có lý, Mặc dù, đương nhiên", example: "彼の言い分ももっともだが、ルールは守らなければならない。\n(Lý lẽ của anh ấy cũng có lý đấy, nhưng quy tắc thì vẫn phải tuân thủ.)" },
+  { kanji: "ゆえに", hiragana: "ゆえに", hanviet: "", meaning: "Vì vậy", example: "我思う、ゆえに我あり。\n(Tôi tư duy, nên tôi tồn tại.)" },
+  { kanji: "よって", hiragana: "よって", hanviet: "", meaning: "Bởi vậy, bởi vì, vì thế, theo đó", example: "台風接近のため、よって本日のイベントは中止といたします。\n(Do bão đang tiến đến gần, vì vậy sự kiện hôm nay xin được phép hủy bỏ.)" },
+  { kanji: "晴れる", hiragana: "はれる", hanviet: "TÌNH", meaning: "Nắng, trời trong", example: "ようやく疑いが晴れて、彼の無実が証明された。\n(Cuối cùng mối nghi ngờ cũng được làm sáng tỏ, sự vô tội của anh ấy đã được chứng minh.)" },
+  { kanji: "ばれる", hiragana: "ばれる", hanviet: "", meaning: "Tiết lộ, rò rỉ", example: "嘘をついても、いつか必ずばれるに決まっている。\n(Dù có nói dối thì sớm muộn gì cũng chắc chắn sẽ bị lộ thôi.)" },
+  { kanji: "ばらす", hiragana: "ばらす", hanviet: "", meaning: "Làm lộ, tách ra", example: "サプライズパーティーの計画をうっかり本人にばらしてしまった。\n(Tôi lỡ miệng làm lộ mất kế hoạch tiệc bất ngờ cho chính nhân vật chính biết.)" },
+  { kanji: "すり替える", hiragana: "すりかえる", hanviet: "THẾ", meaning: "Tráo đổi, thay đổi đề tài", example: "彼は自分に都合が悪くなると、いつも話をすり替える。\n(Hễ tình thế trở nên bất lợi cho mình là anh ta lại luôn đánh tráo chủ đề câu chuyện.)" },
+  { kanji: "ばらまく", hiragana: "ばらまく", hanviet: "", meaning: "Vương vãi", example: "選挙で票を集めるために、有権者に金をばらまいた政治家が逮捕された。\n(Chính trị gia rải tiền cho cử tri để thu gom phiếu bầu trong cuộc bầu cử đã bị bắt giữ.)" },
+  { kanji: "またがる", hiragana: "またがる", hanviet: "", meaning: "Cưỡi", example: "このプロジェクトは複数の部署にまたがる大規模なものだ。\n(Dự án này là một dự án quy mô lớn trải rộng trên nhiều bộ phận khác nhau.)" },
+  { kanji: "またぐ", hiragana: "またぐ", hanviet: "", meaning: "Bước qua, băng qua, vượt qua", example: "床に寝転んでいる人の体をまたいで通るのは失礼だ。\n(Việc bước qua người đang nằm trên sàn nhà để đi qua là hành vi thất lễ.)" },
+  { kanji: "貫く", hiragana: "つらぬく", hanviet: "QUÁN", meaning: "Xuyên qua, băng qua, thực hiện", example: "どんな反対に遭っても、彼は自分の信念を最後まで貫いた。\n(Dù vấp phải bất kỳ sự phản đối nào, ông ấy vẫn giữ vững niềm tin của mình đến cùng.)" },
+  { kanji: "のぞく", hiragana: "のぞく", hanviet: "", meaning: "Lén nhìn, liếc nhìn", example: "ドアの隙間から部屋の中をそっとのぞいてみた。\n(Tôi thử ghé mắt nhìn trộm vào bên trong phòng qua khe cửa.)" },
+  { kanji: "控える", hiragana: "ひかえる", hanviet: "KHỐNG", meaning: "Chờ, chuẩn bị, sắp sửa, giới hạn, hạn chế, ghi chú", example: "健康のために、最近は甘いものやお酒を控えるようにしている。\n(Vì sức khỏe, gần đây tôi luôn cố gắng hạn chế đồ ngọt và rượu bia.)" },
+  { kanji: "怠る", hiragana: "おこたる", hanviet: "ĐÃI", meaning: "Lười, bỏ bê, sao nhãng", example: "日々の努力を怠ると、せっかく身につけた実力も落ちてしまう。\n(Nếu lơ là nỗ lực hàng ngày thì năng lực khó khăn lắm mới có được cũng sẽ giảm sút.)" },
+  { kanji: "逃れる", hiragana: "のがれる", hanviet: "ĐÀO", meaning: "Trốn chạy", example: "激しい火災から命からがら逃れることができた。\n(Tôi đã may mắn thoát thân giữ được tính mạng khỏi vụ hỏa hoạn dữ dội.)" },
+  { kanji: "逃す", hiragana: "のがす", hanviet: "ĐÀO", meaning: "Thả ra, bỏ lỡ", example: "せっかくのチャンスを逃してしまい、とても後悔している。\n(Để tuột mất cơ hội quý giá khiến tôi vô cùng hối hận.)" },
+  { kanji: "赴く", hiragana: "おもむく", hanviet: "PHÓ", meaning: "Tới, đến, tiến về", example: "部長は自ら現地に赴いて、状況を視察することにした。\n(Trưởng phòng đã quyết định tự mình đi tới hiện trường để thị sát tình hình.)" },
+  { kanji: "継ぐ", hiragana: "つぐ", hanviet: "KẾ", meaning: "Kế thừa, thừa hưởng", example: "大学を卒業したら、実家の老舗の和菓子屋を継ぐつもりだ。\n(Sau khi tốt nghiệp đại học, tôi dự định sẽ kế thừa tiệm bánh truyền thống lâu đời của gia đình.)" },
+  { kanji: "打ち切る", hiragana: "うちきる", hanviet: "ĐẢ THIẾT", meaning: "Ngưng, dừng lại", example: "視聴率が低迷していたため、そのドラマは途中で放送を打ち切られた。\n(Vì tỷ suất người xem sụt giảm nên bộ phim truyền hình đó đã bị ngừng phát sóng giữa chừng.)" },
+  { kanji: "裂く", hiragana: "さく", hanviet: "LIỆT", meaning: "Xé ra, tách ra", example: "古いシーツを細長く裂いて、掃除用の雑巾を作った。\n(Tôi xé chiếc ga trải giường cũ thành từng dải dài để làm giẻ lau dọn.)" },
+  { kanji: "割く", hiragana: "さく", hanviet: "CÁT", meaning: "Dành thời gian, sử dụng phần nào đó, mỗ", example: "お忙しいところ、私のために貴重なお時間を割いていただきありがとうございます。\n(Cảm ơn anh/chị đã dành thời gian quý báu cho tôi giữa lúc bận rộn như thế này.)" },
+  { kanji: "降り当てる", hiragana: "わりあてる", hanviet: "GIÁNG ĐƯƠNG", meaning: "Chỉ định", example: "各メンバーの適性を見て、適切な仕事を割り当てた。\n(Xem xét năng lực phù hợp của từng thành viên, tôi đã phân công công việc thích hợp.)" },
+  { kanji: "見なす", hiragana: "みなす", hanviet: "KIẾN", meaning: "Xem như, coi như", example: "返事がない場合は、同意したものと見なさせていただきます。\n(Trường hợp không có phản hồi, chúng tôi xin phép coi như quý vị đã đồng ý.)" },
+  { kanji: "見抜く", hiragana: "みぬく", hanviet: "KIẾN BẠT", meaning: "Nhìn thấu", example: "経験豊富な刑事は、容疑者の嘘をすぐに見抜いた。\n(Vị thanh tra giàu kinh nghiệm đã lập tức nhìn thấu lời nói dối của nghi phạm.)" },
+  { kanji: "見極める", hiragana: "みきわめる", hanviet: "KIẾN CỰC", meaning: "Nhận rõ, nhìn thấu suốt", example: "情報があふれる現代では、何が真実かを見極める力が必要だ。\n(Trong thời đại bùng nổ thông tin ngày nay, cần có khả năng nhìn nhận thấu đáo xem đâu mới là sự thật.)" },
+  { kanji: "見逃す", hiragana: "みのがす", hanviet: "KIẾN ĐÀO", meaning: "Lỡ, bỏ quên, bỏ sót", example: "今回のミスは見逃すが、次からは十分に気をつけるように。\n(Lỗi lầm lần này tôi tạm bỏ qua cho, nhưng từ lần sau hãy chú ý cẩn thận đấy.)" },
+  { kanji: "見損なう", hiragana: "みそこなう", hanviet: "KIẾN TỔN", meaning: "Bỏ lỡ, mất", example: "あんな卑怯なことをするなんて、彼を見損なったよ。\n(Làm ra cái trò hèn hạ như thế, tôi thật đã nhìn nhầm cậu ta rồi.)" },
+  { kanji: "見いだす", hiragana: "みいだす", hanviet: "KIẾN", meaning: "Phát hiện ra, tìm ra", example: "困難な状況の中にも、希望を見いだして前向きに生きていきたい。\n(Ngay cả trong hoàn cảnh khó khăn, tôi vẫn muốn tìm ra hy vọng để sống tích cực.)" },
+  { kanji: "おだてる", hiragana: "おだてる", hanviet: "", meaning: "Tâng bốc, xúi giục", example: "彼は単純な性格だから、少しおだてるとすぐに調子に乗る。\n(Anh ta có tính cách đơn giản nên chỉ cần tâng bốc một chút là lập tức lên mặt ngay.)" },
+  { kanji: "ちやほやする", hiragana: "ちやほやする", hanviet: "", meaning: "Nuông chiều, làm hư", example: "周りからちやほやされて育ったせいか、彼女は少しわがままだ。\n(Có lẽ vì lớn lên trong sự nuông chiều săn đón của mọi người xung quanh nên cô ấy hơi ích kỷ.)" },
+  { kanji: "けなす", hiragana: "けなす", hanviet: "", meaning: "Dèm pha, chê bai", example: "他人の努力を頭ごなしにけなすような発言は慎むべきだ。\n(Nên kiềm chế những phát ngôn chê bai dè bỉu nỗ lực của người khác một cách vô căn cứ.)" },
+  { kanji: "冷やかす", hiragana: "ひやかす", hanviet: "LÃNH", meaning: "Chế giễu, trêu", example: "好きな子の話をしていたら、友達にさんざん冷やかされた。\n(Đang kể chuyện về người mình thích thì bị đám bạn trêu chọc quá trời.)" },
+  { kanji: "もてなす", hiragana: "もてなす", hanviet: "", meaning: "Tiếp đãi, chiêu đãi", example: "遠方から訪ねてきた友人を、手料理で精一杯もてなした。\n(Tôi đã tiếp đãi người bạn từ phương xa tới thăm hết lòng bằng những món ăn tự tay nấu.)" },
+  { kanji: "仕える", hiragana: "つかえる", hanviet: "SĨ", meaning: "Phục vụ, làm việc cho", example: "彼は長年にわたり、優秀な秘書として社長に仕えてきた。\n(Ông ấy đã tận tụy phục vụ giám đốc với tư cách là một thư ký xuất sắc suốt nhiều năm.)" },
+  { kanji: "導く", hiragana: "みちびく", hanviet: "ĐẠO", meaning: "Hướng dẫn, dẫn đường", example: "優れた指導者は、チームを勝利へと導く力を持っている。\n(Một người lãnh đạo xuất sắc có khả năng dẫn dắt cả đội đi đến chiến thắng.)" },
+  { kanji: "背く", hiragana: "そむく", hanviet: "BỐI", meaning: "Phản kháng, không nghe lời", example: "両親の期待に背くようなことは絶対にしたくない。\n(Tôi tuyệt đối không muốn làm điều gì phụ lòng kỳ vọng của bố mẹ.)" },
+  { kanji: "慕う", hiragana: "したう", hanviet: "MỘ", meaning: "Tưởng nhớ, ngưỡng mộ", example: "あの先生は生徒たちから親のように慕われている。\n(Người thầy đó được các học sinh kính mến như cha mẹ ruột của mình.)" },
+  { kanji: "察する", hiragana: "さっする", hanviet: "SÁT", meaning: "Cảm nhận, cảm thấ", example: "彼女の暗い表情から、何か嫌なことがあったのだと察した。\n(Từ vẻ mặt u ám của cô ấy, tôi đoán được rằng đã có chuyện gì đó không vui xảy ra.)" },
+  { kanji: "告げる", hiragana: "つげる", hanviet: "CÁO", meaning: "Báo cáo, thông cáo", example: "別れの時を告げるチャイムの音が静かに響いた。\n(Tiếng chuông báo hiệu giờ phút chia ly vang lên khe khẽ.)" },
+  { kanji: "促す", hiragana: "うながす", hanviet: "XÚC", meaning: "Hối thúc, thúc dục, đề nghị", example: "政府は企業に対して、賃上げを積極的に行うよう促している。\n(Chính phủ đang thúc giục các doanh nghiệp tích cực thực hiện việc tăng lương.)" },
+  { kanji: "委ねる", hiragana: "ゆだねる", hanviet: "ỦY", meaning: "Giao phó, ủy thác", example: "最終的な判断は、すべて現場の責任者に委ねることにした。\n(Tôi đã quyết định giao phó toàn bộ phán đoán cuối cùng cho người chịu trách nhiệm tại hiện trường.)" },
+  { kanji: "訴える", hiragana: "うったえる", hanviet: "TỐ", meaning: "Kiện cáo, tố tụng, kêu gọi", example: "彼らは駅前でビラを配り、環境保護の重要性を訴えた。\n(Họ phát tờ rơi trước nhà ga và kêu gọi tầm quan trọng của việc bảo vệ môi trường.)" },
+  { kanji: "親しむ", hiragana: "したしむ", hanviet: "THÂN", meaning: "Thân thiện với", example: "子供の頃から読書に親しむ習慣をつけておくといい。\n(Nên rèn luyện thói quen làm quen yêu thích việc đọc sách ngay từ khi còn nhỏ.)" },
+  { kanji: "挑む", hiragana: "いどむ", hanviet: "KHIÊU", meaning: "Thử thách", example: "彼は世界最高峰の山への登頂に何度も挑み続けている。\n(Anh ấy vẫn đang không ngừng thử thách bản thân chinh phục đỉnh núi cao nhất thế giới nhiều lần.)" },
+  { kanji: "仰ぐ", hiragana: "あおぐ", hanviet: "NGƯỠNG", meaning: "Nhìn lên, ngưỡng mộ, tôn kính", example: "夜空を見上げると、満天の星が美しく輝いていた。\n(Khi ngước nhìn lên bầu trời đêm, muôn ngàn vì sao đang tỏa sáng lấp lánh.)" },
+  { kanji: "拝む", hiragana: "おがむ", hanviet: "BÁI", meaning: "Chắp tay, mong cầu, cầu khấn", example: "初詣で神社に行き、家族全員の健康を祈って手を合わせて拝んだ。\n(Đi lễ đền đầu năm, tôi chắp tay cầu khấn mong sức khỏe cho cả gia đình.)" },
+  { kanji: "葬る", hiragana: "ほうむる", hanviet: "TÁNG", meaning: "Chôn cất, an táng, đóng vào", example: "その不祥事は組織の圧力によって闇から闇へと葬られた。\n(Vụ bê bối đó đã bị chôn vùi vào bóng tối bởi áp lực của tổ chức.)" },
+  { kanji: "思い切る", hiragana: "おもいきる", hanviet: "TƯ THIẾT", meaning: "Thất vọng, tuyệt vọng, từ bỏ, chán nản", example: "高価な買い物だったが、思い切って購入することにした。\n(Tuy là món đồ đắt tiền nhưng tôi đã quyết tâm dứt khoát mua nó.)" },
+  { kanji: "悔いる", hiragana: "くいる", hanviet: "HỐI", meaning: "Tiếc, hối tiếc", example: "あの時もっと勉強しておけばよかったと、今になって深く悔いている。\n(Đến bây giờ tôi mới hối tiếc sâu sắc rằng giá như hồi đó mình chăm học hơn.)" },
+  { kanji: "憤る", hiragana: "いきどおる", hanviet: "PHẪN", meaning: "Phẫn uất, nổi giận, phật ý", example: "政治家の不正行為に対して、多くの国民が激しく憤っている。\n(Rất nhiều người dân đang phẫn nộ dữ dội trước hành vi gian lận của các chính trị gia.)" },
+  { kanji: "嘆く", hiragana: "なげく", hanviet: "THÁN", meaning: "Thở dài, kêu than", example: "最近の若者の活字離れを嘆く声が多く聞かれる。\n(Có thể nghe thấy nhiều tiếng than thở về việc giới trẻ ngày nay rời xa sách báo chữ viết.)" },
+  { kanji: "軽率な", hiragana: "けいそつな", hanviet: "KHINH SUẤT", meaning: "Khinh suất, vội vã", example: "よく考えもせずに承諾したのは、私の軽率な判断だった。\n(Việc nhận lời đồng ý mà không suy nghĩ kỹ càng là phán đoán khinh suất của tôi.)" },
+  { kanji: "怠慢な", hiragana: "たいまんな", hanviet: "ĐÃI MẠN", meaning: "Cẩu thả, chậm chạp", example: "担当者の怠慢な対応のせいで、取引先からの信用を失ってしまった。\n(Do cách xử lý cẩu thả lơ là của người phụ trách nên công ty đã đánh mất uy tín với đối tác.)" },
+  { kanji: "いい加減な", hiragana: "いいかげんな", hanviet: "GIA", meaning: "Vô trách nhiệm, cẩu thả", example: "いい加減な気持ちで仕事を引き受けると、後で大変なことになる。\n(Nếu nhận công việc với tâm thế qua loa vô trách nhiệm thì sau này sẽ gặp rắc rối lớn.)" },
+  { kanji: "投げやりな", hiragana: "なげやりな", hanviet: "ĐẦU", meaning: "Cẩu thả", example: "途中でうまくいかなくなったからといって、投げやりな態度をとってはいけない。\n(Dù giữa chừng mọi việc không suôn sẻ thì cũng không được tỏ thái độ buông xuôi cẩu thả.)" },
+  { kanji: "素っ気ない", hiragana: "そっけない", hanviet: "TỐ KHÍ", meaning: "Cộc lốc, lỗ mãng", example: "せっかく勇気を出して話しかけたのに、彼からは素っ気ない返事しか返ってこなかった。\n(Đã lấy hết can đảm để bắt chuyện vậy mà tôi chỉ nhận lại được câu trả lời cộc lốc lạnh nhạt từ anh ấy.)" },
+  { kanji: "冷ややかな", hiragana: "ひややかな", hanviet: "LÃNH", meaning: "Lạnh lùng", example: "彼の冗談はまったくウケず、周囲から冷ややかな視線を浴びた。\n(Câu nói đùa của anh ta chẳng ai hưởng ứng cả, ngược lại còn hứng chịu ánh nhìn lạnh lùng từ xung quanh.)" },
+  { kanji: "なれなれしい", hiragana: "なれなれしい", hanviet: "", meaning: "Cực kỳ thân thiết, suồng sã", example: "初対面なのに、まるで昔からの友達のようになれなれしく話しかけてくる人が苦手だ。\n(Tôi không thích những người mới gặp lần đầu mà đã bắt chuyện suồng sã cứ như thể bạn thân từ lâu rồi.)" },
+  { kanji: "みっともない", hiragana: "みっともない", hanviet: "", meaning: "Xấu hổ, Khó coi, mất thể diện", example: "大人になって人前で大声を出して泣くなんて、みっともないからやめなさい。\n(Đã trưởng thành rồi mà còn khóc lóc ầm ĩ trước mặt mọi người, trông khó coi lắm nên hãy dừng lại đi.)" },
+  { kanji: "たくましい", hiragana: "たくましい", hanviet: "", meaning: "Lực lưỡng, vạm vỡ", example: "毎日水泳を続けているおかげで、彼の肩幅はすっかりたくましくなった。\n(Nhờ duy trì bơi lội mỗi ngày nên bờ vai của cậu ấy đã trở nên vạm vỡ săn chắc hẳn.)" },
+  { kanji: "健やかな", hiragana: "すごやかな", hanviet: "KIỆN", meaning: "Khỏe mạnh", example: "両親はいつも子供たちの健やかな成長を心から願っている。\n(Cha mẹ lúc nào cũng thành tâm cầu mong sự trưởng thành khỏe mạnh của con cái.)" },
+  { kanji: "無邪気な", hiragana: "むじゃきな", hanviet: "VÔ TÀ KHÍ", meaning: "Ngây thơ", example: "公園で無邪気に笑いながら走り回る子供たちの姿を見ていると癒やされる。\n(Nhìn dáng vẻ những đứa trẻ chạy nhảy cười đùa ngây thơ trong công viên khiến lòng tôi thấy thư thái nhẹ nhõm.)" },
+  { kanji: "無神経な", hiragana: "むしんけいな", hanviet: "VÔ THẦN KINH", meaning: "Không cảm xúc, trơ lì, vô tâm, vô ý", example: "失恋したばかりの友人の前で結婚式の話をするなんて、本当に無神経だ。\n(Kể chuyện đám cưới ngay trước mặt người bạn vừa mới thất tình, đúng là vô tâm hết sức.)" },
+  { kanji: "無造作な", hiragana: "むぞうさな", hanviet: "VÔ TẠO TÁC", meaning: "Đơn giản, dễ dàng", example: "彼女は長い髪を無造作に後ろで束ねているだけなのに、とてもおしゃれに見える。\n(Cô ấy chỉ buộc gọn mái tóc dài ở phía sau một cách đơn giản tự nhiên thôi mà trông vẫn rất thời trang.)" },
+  { kanji: "優雅な", hiragana: "ゆうがな", hanviet: "ƯU NHÃ", meaning: "Thanh lịch, nhã nhặn", example: "白鳥が湖の上を優雅に泳ぐ姿は、まるで絵画のように美しい。\n(Dáng vẻ thiên nga bơi lội thanh tao trên mặt hồ đẹp tựa như một bức tranh vẽ.)" },
+  { kanji: "見事な", hiragana: "みごとな", hanviet: "KIẾN SỰ", meaning: "Đáng khâm phục, tuyệt vời, tuyệt hảo", example: "強豪チームを相手に一歩も引かず、見事な逆転勝利を収めた。\n(Không hề nao núng trước đối thủ mạnh, cả đội đã giành được chiến thắng lội ngược dòng ngoạn mục.)" },
+  { kanji: "申し分ない", hiragana: "もうしぶんない", hanviet: "THÂN PHÂN", meaning: "Không chê vào đâu được", example: "このマンションは立地も設備も申し分ないが、家賃が少し高すぎる。\n(Căn hộ chung cư này cả vị trí lẫn trang thiết bị đều không chê vào đâu được, chỉ có tiền thuê nhà là hơi quá cao.)" },
+  { kanji: "模範的な", hiragana: "もはんてきな", hanviet: "MÔ PHẠM ĐÍCH", meaning: "Mẫu mực, gương mẫu", example: "彼はルールをしっかりと守り、他の社員の模範的な存在となっている。\n(Anh ấy tuân thủ quy tắc rất nghiêm túc và trở thành tấm gương mẫu mực cho các nhân viên khác.)" },
+  { kanji: "まめな", hiragana: "まめな", hanviet: "", meaning: "Chăm chỉ", example: "彼はとてもまめな性格で、旅行先からいつも絵葉書を送ってくれる。\n(Cậu ấy có tính cách rất chu đáo siêng năng, hễ đi du lịch ở đâu là lại gửi bưu thiếp về cho tôi.)" },
+  { kanji: "円滑な", hiragana: "えんかつな", hanviet: "VIÊN HOẠT", meaning: "Trôi chảy", example: "職場での円滑なコミュニケーションが、仕事の効率化につながる。\n(Sự giao tiếp suôn sẻ trôi chảy nơi công sở sẽ dẫn đến việc nâng cao hiệu suất công việc.)" },
+  { kanji: "迅速な", hiragana: "じんそくな", hanviet: "TẤN TỐC", meaning: "Nhanh chóng, mau lẹ", example: "クレームに対して迅速な対応をとったことで、お客様の怒りも収まった。\n(Nhờ đưa ra biện pháp xử lý nhanh chóng đối với khiếu nại nên cơn giận của khách hàng cũng nguôi ngoai.)" },
+  { kanji: "速やかな", hiragana: "すみやかな", hanviet: "TỐC", meaning: "Nhanh chóng", example: "不備が見つかりましたら、速やかにご連絡くださいますようお願いいたします。\n(Nếu phát hiện ra thiếu sót nào, xin quý vị vui lòng liên hệ lại một cách nhanh chóng.)" },
+  { kanji: "素早い", hiragana: "すばやい", hanviet: "TỐ TẢO", meaning: "Nhanh chóng, lẹ", example: "猫はネズミを見つけると、素早い動きで飛びかかった。\n(Con mèo vừa nhìn thấy con chuột liền lao tới vồ lấy với động tác nhanh thoăn thoắt.)" },
+  { kanji: "敏しょうな", hiragana: "びんしょうな", hanviet: "MẪN", meaning: "Lanh lợi", example: "彼は大柄な体格をしているが、身のこなしがとても敏しょうだ。\n(Anh ấy có vóc dáng to lớn nhưng cử động cơ thể lại vô cùng nhanh nhẹn lanh lợi.)" },
+  { kanji: "詳細な", hiragana: "しょうさいな", hanviet: "TƯỜNG TẾ", meaning: "Chi tiết, tường tận", example: "事故の原因については、現在警察が詳細な調査を進めている。\n(Về nguyên nhân vụ tai nạn, hiện tại cảnh sát đang tiến hành điều tra chi tiết.)" },
+  { kanji: "緻密な", hiragana: "ちみつな", hanviet: "TRÍ MẬT", meaning: "Chính xác", example: "この計画は緻密な計算に基づいて立てられているので、失敗するはずがない。\n(Kế hoạch này được lập ra dựa trên những tính toán tỉ mỉ chính xác nên không thể nào thất bại được.)" },
+  { kanji: "まれな", hiragana: "まれな", hanviet: "", meaning: "Hiếm, không phổ biến", example: "これほど大きな規模の地震が発生するのは、100年に一度のまれな現象だ。\n(Việc xảy ra trận động đất quy mô lớn thế này là hiện tượng hiếm gặp trăm năm mới có một lần.)" },
+  { kanji: "ひそかな", hiragana: "ひそかな", hanviet: "", meaning: "Bí mật, riêng tư", example: "いつか自分のカフェを開くことが、私のひそかな夢である。\n(Một ngày nào đó tự mở quán cà phê của riêng mình chính là giấc mơ thầm kín của tôi.)" },
+  { kanji: "細やかな", hiragana: "こまやかな", hanviet: "TẾ", meaning: "Giản dị, kỹ lưỡng", example: "この旅館は女将の細やかな気配りが行き届いていて、とても居心地が良い。\n(Quán trọ kiểu Nhật này có sự quan tâm chăm sóc tỉ mỉ chu đáo của bà chủ nên cảm giác ở rất thoải mái.)" },
+  { kanji: "ささやかな", hiragana: "ささやかな", hanviet: "", meaning: "Khiêm tốn", example: "日頃の感謝の気持ちを込めて、母にささやかなプレゼントを贈った。\n(Gửi gắm tấm lòng biết ơn thường ngày, tôi đã tặng mẹ một món quà nhỏ bé khiêm tốn.)" },
+  { kanji: "ささいな", hiragana: "ささいな", hanviet: "", meaning: "Nhỏ nhặt, không đáng kể", example: "ささいな誤解が原因で、親友と長い間口をきかなくなってしまった。\n(Chỉ vì một hiểu lầm nhỏ nhặt mà tôi đã không nói chuyện với người bạn thân suốt một thời gian dài.)" },
+  { kanji: "切実な", hiragana: "せつじきな", hanviet: "THIẾT THỰC", meaning: "Khẩn cấp, nghiêm trọng", example: "少子高齢化に伴う人手不足は、中小企業にとって切実な問題となっている。\n(Tình trạng thiếu hụt nhân lực đi kèm với già hóa dân số đang trở thành vấn đề cấp bách thiết thực đối với các doanh nghiệp vừa và nhỏ.)" },
+  { kanji: "痛切な", hiragana: "つうせつな", hanviet: "THỐNG THIẾT", meaning: "Sâu sắc", example: "今回の失敗を通じて、自分の実力不足を痛切に感じた。\n(Thông qua thất bại lần này, tôi đã cảm nhận một cách sâu sắc sự thiếu sót năng lực của bản thân.)" },
+  { kanji: "切ない", hiragana: "せつない", hanviet: "THIẾT", meaning: "Đau khổ, đè nặng", example: "夕暮れ時にこの曲を聴くと、昔の恋を思い出して胸が切なくなる。\n(Nghe bản nhạc này vào lúc hoàng hôn khiến tôi nhớ lại mối tình xưa và lòng thấy xót xa da diết.)" },
+  { kanji: "うっとうしい", hiragana: "うっとうしい", hanviet: "", meaning: "U sầu, khó chịu", example: "梅雨の時期は毎日ジメジメしていて、気分までうっとうしくなる。\n(Vào mùa mưa ngày nào trời cũng ẩm ướt khó chịu khiến tâm trạng cũng trở nên u ám nặng nề.)" },
+  { kanji: "煩わしい", hiragana: "わずらわしい", hanviet: "PHIỀN", meaning: "Phức tạp, phiền phức", example: "引っ越しのたびに住所変更などの煩わしい手続きをしなければならない。\n(Mỗi lần chuyển nhà lại phải làm những thủ tục rắc rối phiền phức như thay đổi địa chỉ.)" },
+  { kanji: "厄介な", hiragana: "やっかいな", hanviet: "ÁCH GIỚI", meaning: "Phiền phức", example: "また厄介な仕事を押し付けられて、残業確定だ。\n(Lại bị đùn đẩy cho một công việc phiền toái rắc rối nữa rồi, chắc chắn phải tăng ca thôi.)" },
+  { kanji: "たやすい", hiragana: "たやすい", hanviet: "", meaning: "Dễ dàng, đơn giản", example: "口で言うのはたやすいが、実際に実行するのは非常に難しい。\n(Nói bằng miệng thì dễ dàng đơn giản nhưng để thực hiện trên thực tế lại vô cùng khó khăn.)" },
+  { kanji: "思わしい", hiragana: "おもわしい", hanviet: "TƯ", meaning: "Phù hợp, đạt yêu cầu, hài lòng", example: "新しい薬を試してみたが、今のところ思わしい効果は現れていない。\n(Đã thử dùng loại thuốc mới nhưng cho đến hiện tại vẫn chưa thấy xuất hiện hiệu quả như mong đợi.)" },
+  { kanji: "悩ましい", hiragana: "なやましい", hanviet: "NÃO", meaning: "Khó khăn, quyến rũ", example: "どちらも魅力的な提案なので、どちらを選ぶか実に悩ましいところだ。\n(Vì cả hai đều là những đề xuất hấp dẫn nên việc chọn bên nào thực sự là điều khiến người ta đau đầu đắn đo.)" },
+  { kanji: "手持無沙汰な", hiragana: "ておちぶさたな", hanviet: "THỦ TRÌ VÔ XA THÁI", meaning: "Không có gì để làm, chán nản", example: "早く着きすぎてしまい、待ち合わせの時間まで手持無沙汰で困った。\n(Vì đến sớm quá nên cho đến tận giờ hẹn tôi chẳng có việc gì để làm, thấy rảnh rỗi buồn chán vô cùng.)" },
+  { kanji: "淡い", hiragana: "あわい", hanviet: "ĐẠM", meaning: "Nhợt nhạt", example: "春の訪れとともに、山に淡いピンク色の桜が咲き始めた。\n(Cùng với sự ghé thăm của mùa xuân, hoa anh đào màu hồng nhạt đã bắt đầu nở rộ trên núi.)" },
+  { kanji: "淡白な", hiragana: "たんぱくな", hanviet: "ĐẠM BẠCH", meaning: "Nhạt, đạm bạc, chất phác", example: "胃の調子が悪い時は、脂っこいものを避けて淡白な料理を食べるようにしている。\n(Những lúc dạ dày không khỏe, tôi luôn cố gắng tránh đồ dầu mỡ và ăn những món thanh đạm nhẹ nhàng.)" },
+  { kanji: "はかない", hiragana: "はかない", hanviet: "", meaning: "Thoáng qua, phù du", example: "桜の花は美しく咲いたかと思うとすぐに散ってしまう、はかない命だ。\n(Hoa anh đào vừa mới nở rộ tuyệt đẹp đó đã vội tàn phai ngay, thật là một kiếp hoa ngắn ngủi phù du.)" },
+  { kanji: "待望", hiragana: "たいぼう", hanviet: "ĐÃI VỌNG", meaning: "Kỳ vọng", example: "ファン待望の新しいアルバムがついに発売された。\n(Album mới được người hâm mộ mong đợi bấy lâu nay cuối cùng đã được phát hành.)" },
+  { kanji: "節度", hiragana: "せつど", hanviet: "TIẾT ĐỘ", meaning: "Chừng mực", example: "お酒は楽しく飲むべきだが、節度を守って飲み過ぎないようにしたい。\n(Rượu bia nên uống một cách vui vẻ, nhưng tôi muốn giữ chừng mực để không uống quá chén.)" },
+  { kanji: "義理", hiragana: "ぎり", hanviet: "NGHĨA LÝ", meaning: "Lễ tiết, lễ nghĩa, quan hệ gđ bên vợ/chồng", example: "世話になった上司の頼みだから、義理として断るわけにはいかない。\n(Vì là lời nhờ vả của cấp trên từng giúp đỡ mình nên xét về mặt nghĩa tình tôi không thể từ chối được.)" },
+  { kanji: "情緒", hiragana: "じゅうちょ/じゅうしょ", hanviet: "TÌNH TỰ", meaning: "Cảm xúc, tinh thần", example: "京都の古い街並みを歩くと、日本の伝統的な情緒を感じることができる。\n(Khi dạo bước trên những con phố cổ ở Kyoto, bạn có thể cảm nhận được nét tình tự truyền thống của Nhật Bản.)" },
+  { kanji: "動揺", hiragana: "どうよう", hanviet: "ĐỘNG GIAO", meaning: "Giao động, lung lay", example: "突然のリストラの発表を聞いて、社員たちの間に大きな動揺が広がった。\n(Nghe thông báo tái cấu trúc cắt giảm nhân sự đột ngột, sự hoang mang dao động lớn đã lan rộng trong toàn thể nhân viên.)" },
+  { kanji: "むら", hiragana: "むら", hanviet: "", meaning: "Không đều, chắp vá", example: "彼は気分にむらがあるので、機嫌が良い時と悪い時の差が激しい。\n(Anh ấy tính khí thất thường không đều nên sự chênh lệch giữa lúc vui và lúc cáu gắt rất rõ rệt.)" },
+  { kanji: "風潮", hiragana: "ふうちょう", hanviet: "PHONG TRIỀU", meaning: "Xu hướng", example: "最近は残業を減らしてプライベートを重視する風潮が強まっている。\n(Gần đây xu hướng giảm bớt làm thêm giờ và coi trọng cuộc sống riêng tư đang ngày càng mạnh mẽ.)" },
+  { kanji: "実態", hiragana: "じったい", hanviet: "THỰC THÁI", meaning: "Thực tế", example: "表面的なデータだけでなく、現場の本当の実態を調査する必要がある。\n(Không chỉ dựa vào dữ liệu bề nổi, cần phải điều tra thực trạng thực tế đích thực tại hiện trường.)" },
+  { kanji: "暴露", hiragana: "ばくろ", hanviet: "BẠO LỘ", meaning: "Bộc lộ, lộ ra", example: "週刊誌によって政治家の過去の不正が暴露され、大きな騒ぎになった。\n(Hành vi gian lận trong quá khứ của chính trị gia bị tạp chí tuần san phanh phui bóc trần, gây ra vụ ồn ào lớn.)" },
+  { kanji: "逃亡", hiragana: "とうぼう", hanviet: "ĐÀO VONG", meaning: "Trốn chạy, bỏ chạy, lưu vong", example: "犯人は現場から車で逃亡したが、数時間後に警察に逮捕された。\n(Hung thủ đã lái xe bỏ trốn khỏi hiện trường nhưng vài tiếng sau đã bị cảnh sát bắt giữ.)" },
+  { kanji: "逃避", hiragana: "とうひ", hanviet: "ĐÀO TỊ", meaning: "Lẩn tránh, né tránh", example: "辛い現実から逃避してばかりいても、問題は何も解決しない。\n(Dù có cứ mãi trốn tránh khỏi hiện thực phũ phàng thì vấn đề cũng chẳng giải quyết được gì.)" },
+  { kanji: "第三者", hiragana: "だいさんしゃ", hanviet: "ĐỆ TAM GIẢ", meaning: "Bên thứ ba", example: "当事者同士の話し合いで解決しない場合は、第三者に仲介してもらうしかない。\n(Trường hợp không thể giải quyết bằng việc thương lượng giữa các bên liên quan thì chỉ còn cách nhờ bên thứ ba đứng ra hòa giải.)" },
+  { kanji: "言い分", hiragana: "いいぶん", hanviet: "NGÔN PHÂN", meaning: "Giãi bày, giải thích, phân trần, biện hộ", example: "一方の意見だけでなく、相手の言い分もしっかりと聞いて判断すべきだ。\n(Không chỉ nghe ý kiến từ một phía mà phải lắng nghe kỹ cả lý lẽ phân trần của đối phương rồi mới phán đoán.)" },
+  { kanji: "言いなり", hiragana: "いいなり", hanviet: "NGÔN", meaning: "Vâng lời, gọi dạ bảo vâng", example: "自分の意見を持たず、いつも他人の言いなりになっていてはいけない。\n(Không có chính kiến của riêng mình mà lúc nào cũng răm rắp nghe theo lời người khác thì không được.)" },
+  { kanji: "模倣", hiragana: "もほう", hanviet: "MÔ PHỎNG", meaning: "Mô phỏng, bắt chước, sao chép", example: "他社のヒット商品を安易に模倣した製品を販売すると、著作権の侵害になる。\n(Nếu bày bán sản phẩm bắt chước sao chép một cách dễ dãi sản phẩm ăn khách của công ty khác sẽ vi phạm bản quyền.)" },
+  { kanji: "着目", hiragana: "ちゃくもく", hanviet: "TRƯỚC MỤC", meaning: "Chú ý, tập trung vào", example: "従来の研究では見落とされていた点に着目して、新しい論文を執筆した。\n(Tôi đã viết luận văn mới bằng cách tập trung chú ý vào những điểm từng bị bỏ sót trong các nghiên cứu trước đây.)" },
+  { kanji: "趣", hiragana: "おもむき", hanviet: "THÚ", meaning: "Cảnh tượng, giáng vẻ", example: "この古い日本家屋は、季節ごとに違った趣があってとても素敵だ。\n(Ngôi nhà cổ kiểu Nhật này mỗi mùa lại mang một nét đẹp riêng biệt thật vô cùng tuyệt vời.)" },
+  { kanji: "渦", hiragana: "うず", hanviet: "QUA", meaning: "Xoáy (nước)", example: "川の流れが急な場所では、水面におおきな渦ができている。\n(Ở những chỗ dòng sông chảy xiết, trên mặt nước hình thành những vòng xoáy lớn.)" },
+  { kanji: "溝", hiragana: "みぞ", hanviet: "CÂU", meaning: "Khoảng cách, rãnh", example: "一度生まれてしまった二人の間の深い溝を埋めるのは簡単ではない。\n(Việc lấp đầy khoảng cách sâu thẳm đã nảy sinh giữa hai người không hề dễ dàng chút nào.)" },
+  { kanji: "折", hiragana: "おり", hanviet: "CHIẾT", meaning: "Cơ hội", example: "近くにお越しの折には、ぜひ我が家にもお立ち寄りください。\n(Vào dịp anh/chị ghé qua gần đây, nhất định hãy tạt vào nhà tôi chơi nhé.)" },
+  { kanji: "つる", hiragana: "つる", hanviet: "", meaning: "Chuột rút, nghiêng, treo", example: "準備運動をせずに急に泳ぎ始めたので、プールの中で足がつってしまった。\n(Vì đột nhiên xuống bơi mà không khởi động trước nên tôi đã bị chuột rút chân ngay trong bể bơi.)" },
+  { kanji: "つるす", hiragana: "つるす", hanviet: "", meaning: "Treo, trì hoãn, đình chỉ", example: "天井からおしゃれな照明をつるして、部屋の雰囲気を変えた。\n(Tôi treo một chiếc đèn trang trí thời thượng từ trần nhà xuống để thay đổi bầu không khí căn phòng.)" },
+  { kanji: "研ぐ", hiragana: "とぐ", hanviet: "NGHIÊN", meaning: "Gọt, làm sắc, vo (gạo)", example: "包丁の切れ味が悪くなったので、砥石を使って丁寧に研いだ。\n(Vì con dao trở nên cùn khó cắt nên tôi đã dùng đá mài để mài sắc lại cẩn thận.)" },
+  { kanji: "もむ", hiragana: "もむ", hanviet: "", meaning: "Xoa bóp, ôm chặt, được đào tạo, lo lắng về ~", example: "一日中パソコン作業をして肩が凝ったので、自分でもんでほぐした。\n(Vì làm việc máy tính suốt cả ngày nên vai bị nhức mỏi, tôi tự xoa bóp cho giãn cơ ra.)" },
+  { kanji: "揺さぶる", hiragana: "ゆさぶる", hanviet: "DAO", meaning: "Rung, lắc, đu đưa, chấn động", example: "強い風が木の枝を激しく揺さぶり、葉が次々と落ちていった。\n(Cơn gió mạnh lay động dữ dội các cành cây, khiến lá rụng xuống liên tiếp.)" },
+  { kanji: "もたれる", hiragana: "もたれる", hanviet: "", meaning: "Khó tiêu, dựa vào", example: "昨夜遅くに油っこいものを食べすぎたせいか、朝から胃がもたれている。\n(Có lẽ do tối qua ăn quá nhiều đồ dầu mỡ lúc muộn nên từ sáng dạ dày tôi cứ bị đầy bụng khó tiêu.)" },
+  { kanji: "しがみつく", hiragana: "しがみつく", hanviet: "", meaning: "Níu lấy, bám vào", example: "小さな子供が母親の足にしがみついて、離れようとしなかった。\n(Đứa trẻ nhỏ bám chặt lấy chân mẹ và nhất quyết không chịu rời ra.)" },
+  { kanji: "付きまとう", hiragana: "つきまとう", hanviet: "PHÓ", meaning: "Theo dõi, bám theo, theo sau", example: "新しい挑戦には、常に失敗するリスクが付きまとうものだ。\n(Trong những thử thách mới mẻ thì luôn đi kèm theo rủi ro thất bại.)" },
+  { kanji: "懐く", hiragana: "なつく", hanviet: "HOÀI", meaning: "Quen với, gắn chặt", example: "最初は警戒していた保護猫も、今ではすっかり私に懐いている。\n(Chú mèo được cứu hộ ban đầu từng rất cảnh giác nhưng giờ đây đã hoàn toàn quấn quýt thân thiết với tôi.)" },
+  { kanji: "構う", hiragana: "かまう", hanviet: "CẤU", meaning: "Quan tâm, lo lắng về ~, chăm sóc", example: "私は他人にどう思われようと一向に構わないと思っている。\n(Tôi nghĩ rằng dù có bị người khác đánh giá thế nào đi nữa thì tôi cũng hoàn toàn không bận tâm.)" },
+  { kanji: "見せびらかす", hiragana: "みせびらかす", hanviet: "KIẾN", meaning: "Khoe khoang", example: "新しく買った高級時計をみんなに見せびらかして自慢している。\n(Anh ta đang khoe khoang khoác lác chiếc đồng hồ đắt tiền mới mua cho tất cả mọi người xem.)" },
+  { kanji: "ねだる", hiragana: "ねだる", hanviet: "", meaning: "Kỳ kèo, năn nỉ, vòi vĩnh", example: "子供がおもちゃ売り場の前で立ち止まり、親に新しいロボットをねだっていた。\n(Đứa trẻ dừng chân trước quầy bán đồ chơi và năn nỉ vòi vĩnh bố mẹ mua cho con robot mới.)" },
+  { kanji: "なだめる", hiragana: "なだめる", hanviet: "", meaning: "An ủi, dỗ dành", example: "怒って興奮している彼をなんとか言葉でなだめて落ち着かせた。\n(Tôi đã cố gắng dùng lời lẽ xoa dịu dỗ dành để giúp anh ấy bình tĩnh lại khi đang nóng giận mất kiểm soát.)" },
+  { kanji: "いたわる", hiragana: "いたわる", hanviet: "", meaning: "Chăm sóc, trông nom", example: "年老いた両親の体をいたわり、できるだけ手伝いをするようにしている。\n(Tôi luôn quan tâm chăm sóc sức khỏe của bố mẹ già và cố gắng giúp đỡ nhiều nhất có thể.)" },
+  { kanji: "触れ合う", hiragana: "ふれあう", hanviet: "XÚC HỢP", meaning: "Chạm, tiếp xúc, Liên lạc, liên hệ", example: "休日は動物園に行って、可愛い動物たちと直接触れ合って癒やされた。\n(Ngày nghỉ tôi đã đi sở thú, tiếp xúc trực tiếp với những loài động vật đáng yêu và thấy tâm hồn được chữa lành.)" },
+  { kanji: "とぼける", hiragana: "とぼける", hanviet: "", meaning: "Giải nai, giả vờ không biết", example: "自分がやったくせに、知らないふりをしてとぼけるのはずるい。\n(Rõ ràng chính mình làm vậy mà lại giả vờ ngây ngô như không biết gì thì thật gian xảo.)" },
+  { kanji: "ごまかす", hiragana: "ごまかす", hanviet: "", meaning: "Lừa, bao che", example: "質問に答えられなくて、笑ってごまかそうとしたがバレてしまった。\n(Vì không trả lời được câu hỏi nên tôi định cười trừ đánh trống lảng nhưng đã bị phát hiện mất rồi.)" },
+  { kanji: "脅かす", hiragana: "おびやかす", hanviet: "HIẾP", meaning: "Đe dọa", example: "地球温暖化による異常気象は、人類の生存そのものを脅かしている。\n(Thời tiết cực đoan do nóng lên toàn cầu đang đe dọa trực tiếp đến sự sinh tồn của nhân loại.)" },
+  { kanji: "おびえる", hiragana: "おびえる", hanviet: "", meaning: "Lo sợ", example: "雷の大きな音におびえて、犬がベッドの下に隠れてしまった。\n(Vì sợ hãi tiếng sấm lớn nên chú chó đã chui tọt xuống gầm giường trốn.)" },
+  { kanji: "戸惑う", hiragana: "とまどう", hanviet: "HỘ HOẶC", meaning: "Lạc đường, mất phương hướng, hoang mang, bối rối", example: "初めての海外生活で、文化や習慣の違いに最初はとても戸惑った。\n(Lần đầu tiên sống ở nước ngoài, ban đầu tôi đã vô cùng lúng túng bối rối trước sự khác biệt về văn hóa và tập quán.)" },
+  { kanji: "慎む", hiragana: "つつしむ", hanviet: "THẬN", meaning: "Cẩn thận, cẩn trọng, nín nhịn", example: "公共の場では周りの人の迷惑にならないよう、大声での会話は慎むべきだ。\n(Ở nơi công cộng, để không làm phiền những người xung quanh, nên kiềm chế việc nói chuyện lớn tiếng.)" },
+  { kanji: "わきまえる", hiragana: "わきまえる", hanviet: "", meaning: "Biết vị trị của mình, nhận thức rõ", example: "社会人として、TPOをわきまえた適切な行動をとることが求められる。\n(Với tư cách là người đã đi làm, bạn được yêu cầu phải có hành động phù hợp, biết phân biệt đúng thời gian, địa điểm và hoàn cảnh.)" },
+  { kanji: "惜しむ", hiragana: "おしむ", hanviet: "TÍCH", meaning: "Hối tiếc, buồn bã", example: "多くのファンが、その偉大な歌手の引退を心から惜しんだ。\n(Rất nhiều người hâm mộ đã thành tâm tiếc nuối trước sự giải nghệ của người ca sĩ vĩ đại đó.)" },
+  { kanji: "かさむ", hiragana: "かさむ", hanviet: "", meaning: "Tăng", example: "病気で入院したせいで、今月は医療費がかなりかさんでしまった。\n(Vì phải nhập viện do ốm nên tháng này chi phí y tế của tôi đã đội lên khá nhiều.)" },
+  { kanji: "しなびる", hiragana: "しなびる", hanviet: "", meaning: "Để tàn héo, nhăn nheo", example: "冷蔵庫の奥に入れっぱなしにしていた野菜がすっかりしなびてしまった。\n(Mớ rau để quên sâu bên trong tủ lạnh đã héo rũ và nhăn nheo hết cả rồi.)" },
+  { kanji: "廃れる", hiragana: "すたれる", hanviet: "PHẾ", meaning: "Không lưu hành nữa, lỗi thời, lỗi mốt, phế bỏ, vô dụng", example: "かつて大流行したその言葉も、今ではすっかり廃れて誰も使わなくなった。\n(Từ ngữ đó từng một thời thịnh hành rầm rộ nhưng nay đã hoàn toàn lỗi thời, chẳng còn ai dùng nữa.)" },
+  { kanji: "よみがえる", hiragana: "よみがえる", hanviet: "", meaning: "Sống lại, hồi sinh", example: "この古い写真を眺めていると、学生時代の楽しい記憶が鮮やかによみがえる。\n(Khi ngắm nhìn bức ảnh cũ này, những ký ức vui vẻ thời sinh viên lại sống dậy rõ nét.)" },
+  { kanji: "もたらす", hiragana: "もたらす", hanviet: "", meaning: "Đem đến, mang lại, mang đến, gây ra", example: "インターネットの普及は、私たちの生活に計り知れない便利さをもたらした。\n(Sự phổ biến của Internet đã mang lại sự tiện lợi không thể đong đếm cho cuộc sống của chúng ta.)" },
+  { kanji: "潤う", hiragana: "うるおう", hanviet: "NHUẬN", meaning: "Trở nên ẩm ướt, hưởng lợi", example: "久しぶりの恵みの雨のおかげで、乾燥していた大地がたっぷりと潤った。\n(Nhờ cơn mưa vàng sau bao ngày mong đợi mà mặt đất khô cằn đã được tưới đẫm ẩm ướt.)" },
+  { kanji: "潤す", hiragana: "うるおす", hanviet: "NHUẬN", meaning: "Làm ướt, làm giàu, làm dịu đi", example: "熱いお茶を一口飲んで、乾いた喉を潤した。\n(Tôi uống một ngụm trà nóng để làm dịu cổ họng đang khô rát.)" },
+  { kanji: "和らぐ", hiragana: "やわらぐ", hanviet: "HÒA", meaning: "Được nới lỏng, xả bớt, giảm bớt, nguôi đi, dịu đi", example: "3月に入り、厳しい寒さもようやく和らいで春らしい陽気になってきた。\n(Bước sang tháng 3, cái rét khắc nghiệt cuối cùng cũng dịu bớt và thời tiết bắt đầu ấm áp mang dáng dấp mùa xuân.)" },
+  { kanji: "とろける", hiragana: "とろける", hanviet: "", meaning: "Tan chảy", example: "この高級和牛は口に入れた瞬間にとろけるほど柔らかい。\n(Loại thịt bò Wagyu thượng hạng này mềm đến mức tan chảy ngay khoảnh khắc vừa cho vào miệng.)" },
+  { kanji: "くつろぐ", hiragana: "くつろぐ", hanviet: "", meaning: "Thư giãn, nghỉ ngơi", example: "どうぞ遠慮なさらずに、ご自分の家だと思ってゆっくりくつろいでください。\n(Xin anh/chị đừng khách sáo, hãy cứ coi như nhà mình mà nghỉ ngơi thư giãn thoải mái nhé.)" },
+  { kanji: "一気に", hiragana: "いっきに", hanviet: "NHẤT KHÍ", meaning: "1 lần, 1 hơi, thẳng 1 mạch, tất cả", example: "喉がカラカラだったので、冷たい水をコップ一杯一気に飲み干した。\n(Vì cổ họng khô khốc nên tôi đã uống cạn một hơi hết sạch một cốc nước lạnh.)" },
+  { kanji: "きっぱり(と)", hiragana: "きっぱり(と)", hanviet: "", meaning: "Rõ ràng, thẳng thắn", example: "健康と節約のために、今日からタバコをきっぱりとやめることに決めた。\n(Vì sức khỏe và tiết kiệm, từ hôm nay tôi quyết định sẽ bỏ thuốc lá một cách dứt khoát.)" },
+  { kanji: "てきぱき(と", hiragana: "きっぱり(と)", hanviet: "", meaning: "Nhanh chóng, nhanh nhẩu, tháo vát, thạo việc", example: "彼女はどんなに忙しい時でも、いつもてきぱきと仕事をこなしていく。\n(Cô ấy dù vào những lúc bận rộn đến đâu thì lúc nào cũng giải quyết công việc một cách nhanh nhẹn tháo vát.)" },
+  { kanji: "だらだら(と)", hiragana: "だらだら(と)", hanviet: "", meaning: "Lười biếng, dài dòng", example: "休日に一日中部屋でだらだらとテレビを見て過ごしてしまった。\n(Vào ngày nghỉ, tôi đã lười biếng nằm dài xem tivi ở nhà suốt cả ngày.)" },
+  { kanji: "ぐずぐず(と)", hiragana: "ぐずぐず(と)", hanviet: "", meaning: "Lề mề, chần chừ, kéo dài", example: "いつまでもぐずぐずしていると、約束の時間に遅れてしまうよ。\n(Nếu cứ mãi chần chừ lề mề thì sẽ bị trễ giờ hẹn mất đấy.)" },
+  { kanji: "悠々と", hiragana: "ゆうゆう(と)", hanviet: "DU", meaning: "Thong thả, dễ dàng, nhàn hạ", example: "大きな鳥が大空を悠々と飛んでいる姿を見上げて羨ましく思った。\n(Tôi ngước nhìn dáng vẻ chú chim lớn đang thong dong sải cánh bay lượn trên bầu trời rộng lớn mà thấy ngưỡng mộ.)" },
+  { kanji: "いそいそ(と)", hiragana: "いそいそ(と)", hanviet: "", meaning: "Hào hứng, phấn chấn", example: "彼女は好きな人とのデートの準備をして、いそいそと出かけていった。\n(Cô ấy chuẩn bị cho buổi hẹn hò với người mình thích và phấn khởi hớn hở bước ra khỏi nhà.)" },
+  { kanji: "とっさに", hiragana: "とっさに", hanviet: "", meaning: "Đột nhiên, ngay lập tức", example: "ボールが顔に向かって飛んできたので、とっさに手で顔を覆った。\n(Vì quả bóng bay thẳng về phía mặt nên theo phản xạ tức thì tôi đã lấy tay che mặt lại.)" },
+  { kanji: "じっくり(と)", hiragana: "じっくり(と)", hanviet: "", meaning: "Kỹ lưỡng, cẩn thận", example: "人生の大きな決断をする前には、時間をかけてじっくりと考えるべきだ。\n(Trước khi đưa ra quyết định lớn của cuộc đời, cần phải dành thời gian suy nghĩ thật kỹ lưỡng thấu đáo.)" },
+  { kanji: "おろおろ(と)", hiragana: "おろおろ(と)", hanviet: "", meaning: "Hoảng hốt, bàng hoàng, cuống cuồng, quýnh lên", example: "突然の地震に驚いて、何をすればいいのか分からずおろおろするばかりだった。\n(Giật mình vì trận động đất bất ngờ, tôi chỉ biết luống cuống cuống cuồng mà chẳng biết phải làm gì.)" },
+  { kanji: "まごまご", hiragana: "まごまご", hanviet: "", meaning: "Lúng túng, bố rối", example: "自動改札機の使い方が分からず、後ろに人が並んでいるのにまごまごしてしまった。\n(Vì không biết cách sử dụng cổng soát vé tự động nên tôi đã lúng túng đứng ngây ra dù phía sau đang có người xếp hàng.)" },
+  { kanji: "ぶつぶつ(と)", hiragana: "ぶつぶつ(と)", hanviet: "", meaning: "sự phát ban (trên mặt)", example: "彼はいつも文句をぶつぶつとつぶやきながら仕事をしている。\n(Anh ta lúc nào cũng vừa lầm bầm phàn nàn vừa làm việc.)" },
+  { kanji: "うっとり(と)", hiragana: "うっとり(と)", hanviet: "", meaning: "Sự lơ đãng, sự đãng trí, mải mê, thu hút", example: "彼女の美しいピアノの演奏に、聴衆はみなうっとりと聴き入っていた。\n(Tất cả khán giả đều say sưa ngây ngất lắng nghe tiếng đàn piano tuyệt đẹp của cô ấy.)" },
+  { kanji: "ゆったり(と)", hiragana: "ゆったり(と)", hanviet: "", meaning: "Thùng thình (quần áo), thư giãn (nghỉ ngơi)", example: "週末は温泉旅館に泊まって、大きな湯船でゆったりと足を伸ばしたい。\n(Cuối tuần tôi muốn nghỉ lại tại quán trọ suối nước nóng và duỗi chân thư giãn thoải mái trong bồn tắm lớn.)" },
+  { kanji: "しみじみ(と)", hiragana: "しみじみ(と)", hanviet: "", meaning: "Sâu sắc", example: "一人暮らしを始めてから、親のありがたみをしみじみと感じるようになった。\n(Từ sau khi bắt đầu cuộc sống tự lập một mình, tôi đã cảm nhận một cách sâu sắc công ơn của cha mẹ.)" },
+  { kanji: "つくづく(と)", hiragana: "つくづく(と)", hanviet: "", meaning: "Tỉ mỉ, sâu sắc", example: "今回の失敗で、健康管理の大切さをつくづくと痛感した。\n(Qua thất bại lần này, tôi thấm thía sâu sắc tầm quan trọng của việc quản lý sức khỏe.)" },
+  { kanji: "がっくり(と", hiragana: "がっくり(と)", hanviet: "", meaning: "Đau buồn, đau khổ, rã rời", example: "合格を信じていただけに、不合格の通知を見てがっくりと肩を落とした。\n(Vì đã tin chắc mình sẽ đỗ nên khi nhìn thấy thông báo trượt, tôi thất vọng chán nản rũ cả vai xuống.)" },
+  { kanji: "うんざり", hiragana: "うんざり", hanviet: "", meaning: "Chán nản, ngán ngẩm", example: "毎日同じようなクレームの電話ばかりかかってきて、もううんざりだ。\n(Ngày nào cũng toàn nhận được những cuộc điện thoại khiếu nại giống hệt nhau, tôi thấy ngán ngẩm đến tận cổ rồi.)" },
+  { kanji: "てっきり", hiragana: "てっきり", hanviet: "", meaning: "Chắc chắn", example: "今日は日曜日だとてっきり思い込んでいて、会社に遅刻するところだった。\n(Tôi cứ đinh ninh hôm nay là Chủ nhật nên suýt chút nữa thì đi làm muộn.)" },
+  { kanji: "いっそ", hiragana: "いっそ", hanviet: "", meaning: "Thà rằng, đành rằng", example: "こんなに毎日残業ばかりで辛いなら、いっそ会社を辞めてしまいたい。\n(Nếu ngày nào cũng phải tăng ca khổ sở thế này thì thà rằng tôi nghỉ việc quách đi cho xong.)" },
+  { kanji: "きっかり(と)", hiragana: "きっかり(と)", hanviet: "", meaning: "Chính xác, hoàn hảo, đúng", example: "日本の新幹線は、時刻表通りの時間きっかりに駅を発車する。\n(Tàu Shinkansen của Nhật Bản khởi hành khỏi nhà ga đúng chính xác từng phút theo bảng giờ tàu.)" },
+  { kanji: "きっちり(と)", hiragana: "きっちり(と)", hanviet: "", meaning: "Vừa vặn, vừa đúng", example: "彼女は性格が几帳面で、お金の計算も1円単位まできっちりと合わせる。\n(Cô ấy có tính cách tỉ mỉ chu đáo, ngay cả việc tính toán tiền bạc cũng khớp chính xác đến từng đồng 1 yên.)" },
+  { kanji: "誠に", hiragana: "まことに", hanviet: "THÀNH", meaning: "Thực sự, thực tế, chân thực, rõ ràng", example: "本日はお忙しい中、お集まりいただき誠にありがとうございます。\n(Hôm nay giữa lúc bận rộn quý vị vẫn bớt chút thời gian tới tham dự, tôi xin chân thành cảm ơn.)" },
+  { kanji: "ことに", hiragana: "ことに", hanviet: "", meaning: "Đặc biệt là, một cách đặc biệt, đặc biệt", example: "今年の夏は暑い日が続いたが、ことに8月の暑さは異常だった。\n(Mùa hè năm nay những ngày nắng nóng kéo dài liên tục, đặc biệt là cái nóng của tháng 8 thật bất thường.)" },
+  { kanji: "正に", hiragana: "まさに", hanviet: "CHÍNH", meaning: "Đúng đắn, chính xác, chắc chắn là, chỉ là", example: "彼の生き方こそ、正に私たちが目指すべき理想の姿だと言える。\n(Chính cách sống của anh ấy mới thực sự là hình mẫu lý tưởng mà chúng ta nên hướng tới.)" },
+  { kanji: "ひたすら", hiragana: "ひたすら", hanviet: "", meaning: "Chỉ, hơn", example: "合格を信じて、この1年間は遊びを我慢してひたすら勉強に打ち込んだ。\n(Tin tưởng vào việc đỗ đạt, suốt 1 năm qua tôi đã nhịn chơi để chỉ tập trung dồn hết tâm trí vào việc học.)" },
+  { kanji: "あくまで(も)", hiragana: "あくまで(も)", hanviet: "", meaning: "Kiên trì, tới cùng", example: "これはあくまでも私個人の意見であり、会社の公式な見解ではありません。\n(Đây suy cho cùng chỉ là ý kiến cá nhân của riêng tôi chứ không phải quan điểm chính thức của công ty.)" },
+  { kanji: "めっきり", hiragana: "めっきり", hanviet: "", meaning: "Rõ ràng, trông thấy, chợt nổi lên", example: "お盆を過ぎてから、朝晩はめっきりと涼しくなってきた。\n(Từ sau lễ Obon, sáng sớm và tối muộn trời đã trở nên mát mẻ rõ rệt.)" },
+  { kanji: "かろうじて", hiragana: "かろうじて", hanviet: "", meaning: "Xém, suýt soát", example: "最終電車のドアが閉まる直前に駆け込み、かろうじて乗ることができた。\n(Chạy vội vào ngay trước lúc cửa chuyến tàu cuối cùng đóng lại, tôi đã may mắn lên tàu được trong gang tấc.)" },
+  { kanji: "あえて", hiragana: "あえて", hanviet: "", meaning: "Mạnh dạn, dám", example: "みんなが賛成する中で、彼はあえて反対意見を述べて議論を深めた。\n(Giữa lúc mọi người đều tán thành, anh ấy đã mạnh dạn nêu ra ý kiến phản đối để làm sâu sắc thêm cuộc thảo luận.)" },
+  { kanji: "あわや", hiragana: "あわや", hanviet: "", meaning: "Trong một thoáng, suýt", example: "居眠り運転の車が対向車線にはみ出し、あわや大惨事になるところだった。\n(Chiếc xe do tài xế ngủ gật lấn sang làn đường ngược chiều, suýt chút nữa thì đã gây ra thảm họa lớn.)" },
+  { kanji: "もろに", hiragana: "もろに", hanviet: "", meaning: "Hoàn toàn, cả thảy, triệt để, trực tiếp", example: "今回の円安の影響をもろに受けて、輸入品の価格が急騰している。\n(Hứng chịu trực diện ảnh hưởng của việc đồng Yên mất giá lần này, giá cả hàng nhập khẩu đang tăng vọt.)" }
+];
 
     let currentIndex = 0;
+    let isAnimating = false;
     const cardElement = document.getElementById('flashcard');
 
     // Hiển thị dữ liệu lên thẻ
@@ -251,21 +751,18 @@
 
     // Lật thẻ
     function flipCard() {
+      if (isAnimating) return;
       cardElement.classList.toggle('is-flipped');
     }
 
-    // Đọc phát âm tiếng Nhật (Tương thích tốt với Safari iOS)
-    function speakJapanese() {
-      // Hủy âm thanh đang đọc dở (nếu có)
+    // Hàm phát âm chung cho Safari iOS
+    function playJapaneseVoice(text) {
       window.speechSynthesis.cancel();
 
-      const item = vocabList[currentIndex];
-      // Đọc phần Hiragana để đảm bảo giọng đọc chuẩn xác nhất, hoặc đọc Kanji
-      const utterance = new SpeechSynthesisUtterance(item.hiragana);
+      const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ja-JP';
-      utterance.rate = 0.9; // Tốc độ đọc hơi chậm một chút cho dễ nghe
+      utterance.rate = 0.9;
 
-      // Tìm giọng tiếng Nhật trên thiết bị (Kyoko hoặc Otoya trên iOS)
       const voices = window.speechSynthesis.getVoices();
       const jpVoice = voices.find(voice => voice.lang === 'ja-JP' || voice.lang === 'ja_JP');
       if (jpVoice) {
@@ -275,11 +772,79 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    // Đọc từ vựng
+    function speakJapanese() {
+      const item = vocabList[currentIndex];
+      playJapaneseVoice(item.hiragana);
+    }
+
+    // Đọc câu ví dụ (tách lấy phần tiếng Nhật trước dấu xuống dòng)
+    function speakExample() {
+      const item = vocabList[currentIndex];
+      const jpExample = item.example.split('\n')[0];
+      playJapaneseVoice(jpExample);
+    }
+
+    // Hiệu ứng trượt ngang sang từ tiếp theo / trước đó
+    function slideToCard(direction) {
+      if (isAnimating || vocabList.length <= 1) return;
+      isAnimating = true;
+
+      cardElement.classList.add(direction === 'next' ? 'slide-left' : 'slide-right');
+
+      setTimeout(() => {
+        cardElement.classList.remove('is-flipped');
+        if (direction === 'next') {
+          currentIndex = (currentIndex + 1) % vocabList.length;
+        } else {
+          currentIndex = (currentIndex - 1 + vocabList.length) % vocabList.length;
+        }
+        renderCard(currentIndex);
+
+        cardElement.style.transition = 'none';
+        cardElement.classList.remove('slide-left', 'slide-right');
+        cardElement.style.transform = direction === 'next' ? 'translateX(110%)' : 'translateX(-110%)';
+        cardElement.style.opacity = '0';
+
+        void cardElement.offsetWidth;
+
+        cardElement.style.transition = '';
+        cardElement.style.transform = '';
+        cardElement.style.opacity = '1';
+
+        setTimeout(() => {
+          isAnimating = false;
+        }, 300);
+      }, 220);
+    }
+
+    // Nhận diện thao tác vuốt ngang trên iPhone
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    cardElement.addEventListener('touchstart', function(e) {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    cardElement.addEventListener('touchend', function(e) {
+      const diffX = e.changedTouches[0].screenX - touchStartX;
+      const diffY = e.changedTouches[0].screenY - touchStartY;
+
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+        if (diffX < 0) {
+          slideToCard('next'); // Vuốt trái -> Từ sau
+        } else {
+          slideToCard('prev'); // Vuốt phải -> Từ trước
+        }
+      }
+    }, { passive: true });
+
     // Chuyển từ ngẫu nhiên (không trùng với từ hiện tại)
     function nextRandomCard() {
       if (vocabList.length <= 1) return;
 
-      // Úp thẻ lại mặt trước trước khi đổi từ
+     // Úp thẻ lại mặt trước trước khi đổi từ
       if (cardElement.classList.contains('is-flipped')) {
         cardElement.classList.remove('is-flipped');
         setTimeout(pickNewWord, 250); // Đợi thẻ úp lại nửa vòng rồi mới đổi chữ
@@ -304,3 +869,4 @@
   </script>
 </body>
 </html>
+
